@@ -1,0 +1,60 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://b6sfbkd1yj5t4"]
+
+[ext_resource type="Texture2D" uid="uid://vkkkgsdfikwp" path="res://assets/effects/projetilNew.png" id="1_laser"]
+
+[sub_resource type="AtlasTexture" id="Frame0"]
+atlas = ExtResource("1_laser")
+region = Rect2(0, 0, 256, 64)
+
+[sub_resource type="AtlasTexture" id="Frame1"]
+atlas = ExtResource("1_laser")
+region = Rect2(0, 64, 256, 64)
+
+[sub_resource type="AtlasTexture" id="Frame2"]
+atlas = ExtResource("1_laser")
+region = Rect2(0, 128, 256, 64)
+
+[sub_resource type="AtlasTexture" id="Frame3"]
+atlas = ExtResource("1_laser")
+region = Rect2(0, 192, 256, 64)
+
+[sub_resource type="AtlasTexture" id="Frame4"]
+atlas = ExtResource("1_laser")
+region = Rect2(0, 256, 256, 64)
+
+[sub_resource type="AtlasTexture" id="Frame5"]
+atlas = ExtResource("1_laser")
+region = Rect2(0, 320, 256, 64)
+
+[sub_resource type="AtlasTexture" id="Frame6"]
+atlas = ExtResource("1_laser")
+region = Rect2(0, 384, 256, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Frame0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame5")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame6")
+}],
+"loop": 0,
+"name": &"fire",
+"speed": 36.0
+}]

@@ -1,0 +1,205 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://et7lh83few8s"]
+
+[ext_resource type="Texture2D" uid="uid://cv8rc4jekgcmc" path="res://assets/characters/mage/MAGE.png" id="1_mage"]
+
+[sub_resource type="AtlasTexture" id="Cast0"]
+atlas = ExtResource("1_mage")
+region = Rect2(0, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Cast1"]
+atlas = ExtResource("1_mage")
+region = Rect2(64, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Cast2"]
+atlas = ExtResource("1_mage")
+region = Rect2(128, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Cast3"]
+atlas = ExtResource("1_mage")
+region = Rect2(192, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Cast4"]
+atlas = ExtResource("1_mage")
+region = Rect2(256, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Cast5"]
+atlas = ExtResource("1_mage")
+region = Rect2(320, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Cast6"]
+atlas = ExtResource("1_mage")
+region = Rect2(384, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Cast7"]
+atlas = ExtResource("1_mage")
+region = Rect2(448, 192, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Death0"]
+atlas = ExtResource("1_mage")
+region = Rect2(0, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Death1"]
+atlas = ExtResource("1_mage")
+region = Rect2(64, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Death2"]
+atlas = ExtResource("1_mage")
+region = Rect2(128, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Death3"]
+atlas = ExtResource("1_mage")
+region = Rect2(192, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Death4"]
+atlas = ExtResource("1_mage")
+region = Rect2(256, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Death5"]
+atlas = ExtResource("1_mage")
+region = Rect2(320, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Death6"]
+atlas = ExtResource("1_mage")
+region = Rect2(384, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Death7"]
+atlas = ExtResource("1_mage")
+region = Rect2(448, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Walk0"]
+atlas = ExtResource("1_mage")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Walk1"]
+atlas = ExtResource("1_mage")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Walk2"]
+atlas = ExtResource("1_mage")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Walk3"]
+atlas = ExtResource("1_mage")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Walk4"]
+atlas = ExtResource("1_mage")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Walk5"]
+atlas = ExtResource("1_mage")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Walk6"]
+atlas = ExtResource("1_mage")
+region = Rect2(384, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="Walk7"]
+atlas = ExtResource("1_mage")
+region = Rect2(448, 0, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Cast0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cast1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cast2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cast3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cast4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cast5")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cast6")
+}, {
+"duration": 1.0,
+"texture": SubResource("Cast7")
+}],
+"loop": 0,
+"name": &"cast",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Death0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Death1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Death2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Death3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Death4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Death5")
+}, {
+"duration": 1.0,
+"texture": SubResource("Death6")
+}, {
+"duration": 1.0,
+"texture": SubResource("Death7")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Walk0")
+}],
+"loop": 0,
+"name": &"hit",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Walk0")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Walk0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Walk1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Walk2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Walk3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Walk4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Walk5")
+}, {
+"duration": 1.0,
+"texture": SubResource("Walk6")
+}, {
+"duration": 1.0,
+"texture": SubResource("Walk7")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 10.0
+}]

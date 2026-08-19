@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/laser_effect.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://data/animations/laser_frames.tres" id="2_frames"]
+
+[node name="LaserEffect" type="Node2D"]
+z_index = 4
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+sprite_frames = ExtResource("2_frames")
+animation = &"fire"

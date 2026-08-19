@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://dc3j1bcqr23ps"]
+
+[ext_resource type="Script" uid="uid://dsq36384h42ar" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/world/graybox_room.tscn" id="2_room"]
+[ext_resource type="PackedScene" uid="uid://c1516mpetjp3x" path="res://scenes/entities/player.tscn" id="3_player"]
+
+[node name="Main" type="Node2D" unique_id=466390169]
+script = ExtResource("1_main")
+
+[node name="RoomVisual" parent="." unique_id=1018309858 instance=ExtResource("2_room")]
+
+[node name="Player" parent="." unique_id=846561462 instance=ExtResource("3_player")]

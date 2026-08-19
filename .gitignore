@@ -1,0 +1,47 @@
+# Godot import cache and local editor data
+/.godot/
+/.import/
+/export_templates/
+/text_editor_themes/
+export.cfg
+
+# Exported games, screenshots and packages
+/builds/
+*.apk
+*.aab
+*.pck
+
+# Godot-generated Android project
+/android/
+
+# Android/Gradle build caches and machine-local configuration
+**/.gradle/
+**/.kotlin/
+**/build/
+**/local.properties
+*.iml
+
+# Signing material and local secrets
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+secrets.properties
+.env
+.env.*
+!.env.example
+
+# IDE and operating-system files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs, crash dumps and temporary files
+*.log
+*.tmp
+*.bak
+hs_err_pid*.log
