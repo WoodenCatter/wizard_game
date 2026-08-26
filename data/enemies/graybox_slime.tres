@@ -10,6 +10,6 @@ health_per_room = 3.0
 base_contact_damage = 1.0
 damage_per_room = 0.2
 move_speed = 82.0
-attack_distance = 31.0
+attack_distance = 48.0
 elite_stat_multiplier = 3.0
 elite_visual_scale = 1.28

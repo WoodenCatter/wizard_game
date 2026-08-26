@@ -27,14 +27,14 @@ func _run_checks() -> void:
 
 	state.add_currency(&"gold", 20)
 	if not bool(state.purchase_upgrade(&"skill_1").success) or state.get_skill_one_damage() != 18.0:
-		_fail("技能1独立升级失败。")
+		_fail("雷闪独立升级失败。")
 		return
 	state.add_currency(&"diamond", 100)
-	if not bool(state.unlock_skill_two().success) or not state.is_skill_unlocked(&"skill_2"):
-		_fail("技能2解锁失败。")
+	if not bool(state.unlock_skill(&"skill_bloodlust").success) or not state.is_skill_unlocked(&"skill_bloodlust"):
+		_fail("嗜血解锁失败。")
 		return
-	if state.cycle_equipped_skill(&"left") != &"skill_2":
-		_fail("技能2无法装备到左看技能槽。")
+	if state.cycle_equipped_skill(&"left") != &"skill_bloodlust":
+		_fail("嗜血无法装备到左看技能槽。")
 		return
 	if state.get_equipped_skill(&"left") == state.get_equipped_skill(&"right"):
 		_fail("左右技能槽出现重复技能。")
@@ -60,10 +60,13 @@ func _run_checks() -> void:
 		_fail("切换工作台项目后仍保留上一个项目的失败提示。")
 		return
 	main._workbench_menu.close_menu()
+	if main._workbench_menu.OPTIONS.has(&"skill_1") or not main._skill_terminal_menu.OPTIONS.has(&"skill_bloodlust"):
+		_fail("技能升级仍留在工作台，或独立技能装置缺少新技能。")
+		return
 	main._enter_combat_room(1)
 	main._cast_equipped_skill(&"left")
-	if not main.player.invulnerable:
-		_fail("装备后的星辉屏障没有使玩家无敌。")
+	if main._bloodlust_active <= 0.0:
+		_fail("装备后的嗜血没有进入5秒生效状态。")
 		return
 
 	print("STAGE2_SMOKE_TEST_OK")

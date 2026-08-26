@@ -7,7 +7,7 @@ extends Resource
 @export var base_contact_damage := 1.0
 @export var damage_per_room := 0.2
 @export var move_speed := 82.0
-@export var attack_distance := 31.0
+@export var attack_distance := 48.0
 @export var elite_stat_multiplier := 3.0
 @export var elite_visual_scale := 1.28
 

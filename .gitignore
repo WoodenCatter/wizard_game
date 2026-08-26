@@ -5,8 +5,14 @@
 /text_editor_themes/
 export.cfg
 
+# Local cleanup archive (recoverable files not used by the current game)
+/archive/
+
 # Exported games, screenshots and packages
 /builds/
+/artifacts/
+/screenshots/
+/test-results/
 *.apk
 *.aab
 *.pck
@@ -36,6 +42,9 @@ secrets.properties
 # IDE and operating-system files
 /.idea/
 /.vscode/
+/.vs/
+/.codex/
+/.agents/
 .DS_Store
 Thumbs.db
 Desktop.ini
@@ -44,4 +53,6 @@ Desktop.ini
 *.log
 *.tmp
 *.bak
+*.dmp
 hs_err_pid*.log
+godot_crash*.log

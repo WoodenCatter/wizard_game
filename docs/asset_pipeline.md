@@ -7,13 +7,13 @@
 
 ```text
 assets/
-  characters/wizard/
-  enemies/slime/
-  environment/dungeon/
-  props/chest/
-  props/workbench/
-  ui/currencies/
-  audio/bgm/
+  characters/mage/
+  characters/companion/
+  enemies/animated/
+  environment/
+  props/
+  ui/
+  audio/music/
   audio/sfx/
 ```
 

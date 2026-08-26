@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dc3j1bcqr23ps"]
 
-[ext_resource type="Script" uid="uid://dsq36384h42ar" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://dsq36384h42ar" path="res://scripts/gameplay/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/world/graybox_room.tscn" id="2_room"]
 [ext_resource type="PackedScene" uid="uid://c1516mpetjp3x" path="res://scenes/entities/player.tscn" id="3_player"]
 

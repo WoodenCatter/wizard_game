@@ -1,0 +1,21 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/skill_companion.gd" id="1_companion"]
+
+[sub_resource type="CircleShape2D" id="CircleShape_companion"]
+radius = 18.0
+
+[node name="SkillCompanion" type="CharacterBody2D"]
+collision_layer = 8
+collision_mask = 4
+script = ExtResource("1_companion")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 8)
+shape = SubResource("CircleShape_companion")
+
+[node name="VisualRoot" type="Node2D" parent="."]
+scale = Vector2(0.23, 0.23)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="VisualRoot"]
+texture_filter = 1

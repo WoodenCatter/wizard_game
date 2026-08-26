@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/room_visual.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/world/room_visual.gd" id="1_room"]
 
 [node name="RoomVisual" type="Node2D"]
 z_index = -10
@@ -14,13 +14,10 @@ texture_filter = 1
 [node name="WallSprite" type="Sprite2D" parent="ArtRoot"]
 texture_filter = 1
 
-[node name="WorkbenchSprite" type="Sprite2D" parent="ArtRoot"]
+[node name="WorkbenchSprite" type="AnimatedSprite2D" parent="ArtRoot"]
 texture_filter = 1
 
-[node name="LeftDoorSprite" type="Sprite2D" parent="ArtRoot"]
-texture_filter = 1
-
-[node name="RightDoorSprite" type="Sprite2D" parent="ArtRoot"]
+[node name="SkillTerminalSprite" type="AnimatedSprite2D" parent="ArtRoot"]
 texture_filter = 1
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="ArtRoot"]

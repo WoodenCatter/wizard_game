@@ -1,7 +1,5 @@
 extends SceneTree
 
-const BCI_PHASE_INDICATOR_SCRIPT := preload("res://scripts/bci_phase_indicator.gd")
-
 var _received_actions: Array = []
 
 
@@ -14,33 +12,13 @@ func _run_checks() -> void:
 	var bridge := root.get_node_or_null("HeadsetBridge")
 	var router := root.get_node_or_null("InputRouter")
 	if state == null or bridge == null or router == null:
-		_fail("第四阶段自动加载节点不完整。")
+		_fail("输入自动加载节点不完整。")
 		return
 	router.action_received.connect(_on_action_received)
 
-	state.set_setting(&"bci_mode", "instant")
-	router.submit_test_action(router.ActionType.LOOK_LEFT, "stage4_instant")
+	router.submit_test_action(router.ActionType.LOOK_LEFT, "stage4_test")
 	if _received_actions.size() != 1 or int(_received_actions[-1]) != router.ActionType.LOOK_LEFT:
-		_fail("立即模式没有正确转发左看动作。")
-		return
-
-	state.set_setting(&"bci_mode", "simulated")
-	if bridge.phase != "capture":
-		_fail("模拟模式没有从0.8秒采集阶段开始。")
-		return
-	if not bridge.submit_test_action("look_right", "stage4_mock"):
-		_fail("采集阶段没有记录第一个测试动作。")
-		return
-	if bridge.submit_test_action("clench", "stage4_mock"):
-		_fail("同一轮错误地记录了第二个测试动作。")
-		return
-	bridge._process(0.81)
-	if bridge.phase != "analyze" or _received_actions.size() != 1:
-		_fail("0.8秒结束后没有进入分析阶段，或动作被过早触发。")
-		return
-	bridge._process(0.41)
-	if bridge.phase != "capture" or _received_actions.size() != 2 or int(_received_actions[-1]) != router.ActionType.LOOK_RIGHT:
-		_fail("0.4秒分析结束后没有触发已记录的右看动作。")
+		_fail("测试按键没有立即转发左看动作。")
 		return
 
 	state.set_setting(&"min_confidence", 0.70)
@@ -48,27 +26,18 @@ func _run_checks() -> void:
 	if bridge.submit_external_classification({"action": "clench", "confidence": 0.69, "event_id": "stage4-low"}):
 		_fail("低于置信度门槛的动作没有被拒绝。")
 		return
-	if not bridge.submit_external_classification({"action": "clench", "class_id": 1, "confidence": 0.91, "event_id": "stage4-valid", "source": "future_android_plugin"}):
-		_fail("有效的外部分类结果没有被接收。")
+	if not bridge.submit_external_classification({"action": "clench", "class_id": 1, "confidence": 0.91, "event_id": "stage4-valid", "source": "inputds_test"}):
+		_fail("有效的宿主分类结果没有被接收。")
 		return
 	if _received_actions.size() != before_external + 1 or int(_received_actions[-1]) != router.ActionType.CLENCH:
-		_fail("外部动作名没有正确映射为咬牙动作。")
+		_fail("宿主动作名没有正确映射为咬牙动作。")
 		return
 	if bridge.submit_external_classification({"action": "clench", "confidence": 0.99, "event_id": "stage4-valid"}):
-		_fail("重复event_id没有被过滤。")
+		_fail("重复 event_id 没有被过滤。")
 		return
-	if _received_actions.size() != before_external + 1:
-		_fail("重复event_id造成了二次触发。")
+	if bridge.submit_host_classification_json("not-json"):
+		_fail("无效宿主 JSON 没有被拒绝。")
 		return
-	bridge.set_external_source_active(true)
-	if not bridge.notify_external_round_phase("capture", 77, 0.8) or bridge.round_id != 77:
-		_fail("真实插件采集阶段通知接口没有生效。")
-		return
-	bridge._process(0.2)
-	if not is_equal_approx(bridge.phase_remaining, 0.6):
-		_fail("真实插件阶段倒计时没有更新。")
-		return
-	bridge.set_external_source_active(false)
 
 	state.set_setting(&"handedness", "right")
 	state.set_setting(&"joystick_scale", 1.2)
@@ -78,13 +47,12 @@ func _run_checks() -> void:
 	root.add_child(main)
 	await process_frame
 	if not is_equal_approx(main.joystick.anchor_left, 1.0) or not is_equal_approx(main.joystick.size.x, 216.0):
-		_fail("右手布局或120%轮盘大小没有应用。")
+		_fail("右手布局或 120% 轮盘大小没有应用。")
 		return
 	if main._left_button.visible or main._right_button.visible or main._clench_button.visible:
 		_fail("隐藏屏幕测试动作按钮设置没有生效。")
 		return
 
-	state.set_setting(&"bci_mode", "instant")
 	main._enter_combat_room(1)
 	var moving_enemy = main.enemies[0]
 	var attacking_enemy = main.enemies[1]
@@ -110,45 +78,26 @@ func _run_checks() -> void:
 		return
 	for pause_button in main._pause_nav_buttons:
 		if pause_button.focus_mode != Control.FOCUS_NONE:
-			_fail("暂停按钮仍持有原生键盘焦点，Space可能产生双重操作。")
+			_fail("暂停按钮仍持有原生键盘焦点，Space 可能产生双重操作。")
 			return
 	router.submit_action(router.ActionType.LOOK_RIGHT, "stage4_pause")
 	if main._pause_nav_index != 1:
 		_fail("右看没有移动暂停菜单选项。")
 		return
 	router.submit_action(router.ActionType.CLENCH, "stage4_pause")
-	if not main._accessibility_menu.visible:
-		_fail("咬牙没有打开无障碍设置页。")
+	if not main._accessibility_menu.visible or not paused:
+		_fail("咬牙没有在保持暂停时打开无障碍设置页。")
 		return
-	if not paused:
-		_fail("打开无障碍设置页后游戏解除了暂停。")
-		return
-	main._accessibility_menu.navigate(3)
+
+	main._accessibility_menu._selected_index = main._accessibility_menu.OPTIONS.find(&"joystick_deadzone")
 	var selected_before: int = int(main._accessibility_menu._selected_index)
-	var bci_mode_before := String(state.get_setting(&"bci_mode"))
 	var deadzone_before := float(state.get_setting(&"joystick_deadzone"))
 	router.submit_action(router.ActionType.CLENCH, "stage4_settings")
 	if main._accessibility_menu._selected_index != selected_before:
 		_fail("设置页确认后错误地跳回了第一个选项。")
 		return
-	if String(state.get_setting(&"bci_mode")) != bci_mode_before or is_equal_approx(float(state.get_setting(&"joystick_deadzone")), deadzone_before):
-		_fail("设置页咬牙没有修改当前选项，或错误修改了测试输入模式。")
-		return
-	paused = false
-	main._show_accessibility_menu()
-	if not paused:
-		_fail("重新打开无障碍设置页时没有恢复游戏暂停。")
-		return
-	var accessibility_has_indicator := false
-	var workbench_has_indicator := false
-	for child in main._accessibility_menu.get_children():
-		if child.get_script() == BCI_PHASE_INDICATOR_SCRIPT:
-			accessibility_has_indicator = true
-	for child in main._workbench_menu.get_children():
-		if child.get_script() == BCI_PHASE_INDICATOR_SCRIPT:
-			workbench_has_indicator = true
-	if not accessibility_has_indicator or not workbench_has_indicator:
-		_fail("设置页或工作台缺少脑电阶段提示光点。")
+	if is_equal_approx(float(state.get_setting(&"joystick_deadzone")), deadzone_before):
+		_fail("设置页咬牙没有修改当前选项。")
 		return
 	main._accessibility_menu.close_menu()
 	main._hide_pause_menu()

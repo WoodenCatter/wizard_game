@@ -25,9 +25,20 @@ func _run_checks() -> void:
 	if not is_instance_valid(main.chest) or not main.chest.locked:
 		_fail("宝箱未生成或战斗开始时没有锁定。")
 		return
-	if main.enemies.size() != 4:
-		_fail("第一房应有3只普通怪和1只额外精英怪。")
+	if main.enemies.size() != 3:
+		_fail("第一波应先生成3只普通怪，精英怪只能在最后一波出现。")
 		return
+
+	while main._current_wave < main._total_waves:
+		for wave_enemy in main.enemies.duplicate():
+			wave_enemy.take_damage(99999.0)
+		if not main._wave_transitioning or main._spawn_markers.is_empty():
+			_fail("波次结束后没有生成下一波预警标记。")
+			return
+		main._update_wave_sequence(main.WAVE_TELEGRAPH_DURATION + 0.01)
+		if main.enemies.is_empty():
+			_fail("预警结束后没有生成下一波怪物。")
+			return
 
 	var elite = null
 	for enemy in main.enemies:
@@ -35,7 +46,7 @@ func _run_checks() -> void:
 			elite = enemy
 			break
 	if elite == null:
-		_fail("房间中找不到精英怪。")
+		_fail("最后一波中找不到强制生成的精英怪。")
 		return
 	if elite.max_health != 45.0 or elite.contact_damage != 3.0:
 		_fail("第一房精英怪的生命或伤害不是普通怪的3倍。")
@@ -48,10 +59,11 @@ func _run_checks() -> void:
 
 	for enemy in main.enemies.duplicate():
 		enemy.take_damage(99999.0)
-	if not main.room_cleared or main.chest.locked:
-		_fail("清场后大门/宝箱解锁状态不正确。")
+	if not main.room_cleared or main.chest.locked or not is_instance_valid(main.portal):
+		_fail("最后一波清场后宝箱或传送门没有解锁。")
 		return
 
+	main._force_chest_loot = true
 	main.player.global_position = main.chest.global_position
 	main._interact()
 	if not main.chest.opened:
@@ -60,6 +72,16 @@ func _run_checks() -> void:
 	var currency_types := {}
 	for pickup in main._coins:
 		currency_types[String(pickup.currency)] = true
+		var pickup_sprite := pickup.get_node_or_null("VisualRoot/Sprite2D") as Sprite2D
+		var pickup_frame: AtlasTexture
+		if pickup_sprite != null:
+			pickup_frame = pickup_sprite.texture as AtlasTexture
+		if pickup_frame == null or pickup_frame.atlas.resource_path != "res://assets/props/currency_pickups_sheet.png":
+			_fail("三种货币中有掉落物没有使用新绘制的货币图集。")
+			return
+		if pickup_sprite.scale.x > 0.056:
+			_fail("货币贴图没有按要求缩小。")
+			return
 	if not currency_types.has("silver") or not currency_types.has("gold") or not currency_types.has("diamond"):
 		_fail("精英怪与宝箱没有产生完整的三种货币。")
 		return

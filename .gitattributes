@@ -1,2 +1,13 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# Keep game and Android binary assets out of text diffs.
+*.png binary
+*.webp binary
+*.svg text eol=lf
+*.ttf binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.aar binary
+*.apk binary

@@ -52,14 +52,17 @@ func _run_checks() -> void:
 
 	main._force_next_elite = true
 	main._enter_combat_room(1)
-	if main.enemies.size() != 4 or main.enemies[-1].archetype != archetype:
+	if main.enemies.size() != 3 or main.enemies[0].archetype != archetype:
 		_fail("主场景没有使用独立怪物场景或配置资源。")
 		return
-	if main.enemies[-1].get_node_or_null("VisualRoot/AnimatedSprite2D") == null:
+	if main.enemies[0].get_node_or_null("VisualRoot/AnimatedSprite2D") == null:
 		_fail("怪物场景缺少素材插槽。")
 		return
-	if bool(main.room_visual.doors_open):
-		_fail("战斗开始后独立房间场景没有关闭大门。")
+	if main.room_visual.get_node_or_null("ArtRoot/LeftDoorSprite") != null or main.room_visual.get_node_or_null("ArtRoot/RightDoorSprite") != null:
+		_fail("新版房间场景仍然保留旧左右大门节点。")
+		return
+	if is_instance_valid(main.portal):
+		_fail("战斗尚未完成时提前生成了传送门。")
 		return
 
 	main._spawn_loot(&"silver", 1, main.player.global_position + Vector2(160.0, 0.0))
@@ -80,25 +83,18 @@ func _run_checks() -> void:
 	paused = false
 	main._collect_remaining_coins()
 
-	if bridge.submit_native_classification_json("not-json"):
-		_fail("无效 Android 分类 JSON 没有被拒绝。")
+	if bridge.submit_host_classification_json("not-json"):
+		_fail("无效宿主分类 JSON 没有被拒绝。")
 		return
 	main._show_accessibility_menu()
-	var headset_option_index: int = main._accessibility_menu.OPTIONS.find(&"headset_device")
-	if headset_option_index < 0:
-		_fail("无障碍设置中缺少耳机设备入口。")
+	if main._accessibility_menu.OPTIONS.has(&"headset_device") or main._accessibility_menu.OPTIONS.has(&"bci_mode"):
+		_fail("游戏仍然保留旧耳机连接页或固定周期测试设置。")
 		return
-	main._accessibility_menu._selected_index = headset_option_index
-	main._accessibility_menu.confirm_selection()
-	if not paused or not main._headset_device_menu.visible or main._accessibility_menu.visible:
-		_fail("耳机设备页没有在保持游戏暂停时正确打开。")
-		return
-	if main._headset_device_menu._options.is_empty():
-		_fail("耳机设备页没有生成扫描、连接或返回操作。")
-		return
-	main._headset_device_menu.close_menu()
 	if not paused or not main._accessibility_menu.visible:
-		_fail("关闭耳机设备页后没有回到暂停中的脑电设置。")
+		_fail("无障碍设置没有保持游戏暂停。")
+		return
+	if main._pause_nav_buttons.is_empty() or main._pause_nav_buttons[-1].text != "返回输入法主界面":
+		_fail("暂停菜单缺少返回宿主程序入口。")
 		return
 	main._accessibility_menu.close_menu()
 	main._hide_pause_menu()

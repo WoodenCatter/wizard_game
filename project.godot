@@ -17,10 +17,11 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-InputRouter="*res://scripts/input_router.gd"
-GameState="*res://scripts/game_state.gd"
-HeadsetBridge="*res://scripts/headset_bridge.gd"
-AudioManager="*res://scripts/audio_manager.gd"
+InputRouter="*res://scripts/core/input_router.gd"
+GameState="*res://scripts/core/game_state.gd"
+WeaponCatalog="*res://scripts/gameplay/weapon_catalog.gd"
+HeadsetBridge="*res://scripts/core/headset_bridge.gd"
+AudioManager="*res://scripts/core/audio_manager.gd"
 
 [display]
 
@@ -30,10 +31,6 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/naoyun_bci/plugin.cfg")
 
 [physics]
 
