@@ -7,13 +7,12 @@ const TRIGGER_DISTANCE := 112.0
 const TELEGRAPH_DURATION := 1.0
 const ATTACK_COOLDOWN := 2.45
 const SLAM_RADIUS := 108.0
-const VISUAL_TEXTURE := preload("res://assets/enemies/animated/magma_monster_sheet.png")
-const SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
 const SLAM_EFFECT_SCENE := preload("res://scenes/effects/magma_slam_effect.tscn")
 const ELITE_LAVA_PUDDLE_SCENE := preload("res://scenes/effects/elite_lava_puddle.tscn")
 const ELITE_LAVA_RADIUS := 62.0
 const ELITE_LAVA_DURATION := 6.0
 const BASE_DAMAGE_MULTIPLIER := 2.0
+const REQUIRED_VISUAL_ANIMATIONS: Array[StringName] = [&"idle", &"walk", &"attack", &"death"]
 
 var attack_state := AttackState.CHASE
 var _state_timer := 0.0
@@ -24,13 +23,9 @@ var _impact_visual_timer := 0.0
 
 func _ready() -> void:
 	super._ready()
-	_sprite.sprite_frames = SHEET_BUILDER.build_from_rows(VISUAL_TEXTURE, [
-		{"name": &"idle", "speed": 5.0, "loop": true},
-		{"name": &"walk", "speed": 8.0, "loop": true},
-		{"name": &"attack", "speed": 4.0, "loop": false},
-		{"name": &"death", "speed": 7.0, "loop": false},
-	])
-	_play_visual_animation("idle", true)
+	_authored_visual_valid = _validate_authored_sprite_animations(REQUIRED_VISUAL_ANIMATIONS, "岩浆怪")
+	if _authored_visual_valid:
+		_play_visual_animation("idle", true)
 
 
 func configure(player: GrayboxPlayer, bounds: Rect2, room_number: int, elite: bool = false, config: Resource = null) -> void:

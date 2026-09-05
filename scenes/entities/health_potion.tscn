@@ -1,11 +1,13 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://iq1y8x3cjh7u"]
 
-[ext_resource type="Script" path="res://scripts/entities/health_potion.gd" id="1_potion"]
+[ext_resource type="Script" uid="uid://bgf1hjlxmypx6" path="res://scripts/entities/health_potion.gd" id="1_potion"]
+[ext_resource type="Texture2D" uid="uid://c7i2hl0w1nty6" path="res://assets/props/health_potion.png" id="2_kimvu"]
 
-[node name="HealthPotion" type="Node2D"]
+[node name="HealthPotion" type="Node2D" unique_id=1775485136]
 script = ExtResource("1_potion")
 
-[node name="VisualRoot" type="Node2D" parent="."]
+[node name="VisualRoot" type="Node2D" parent="." unique_id=1823781186]
 
-[node name="Sprite2D" type="Sprite2D" parent="VisualRoot"]
+[node name="Sprite2D" type="Sprite2D" parent="VisualRoot" unique_id=1198003244]
 texture_filter = 1
+texture = ExtResource("2_kimvu")

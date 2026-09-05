@@ -6,14 +6,11 @@ signal menu_closed
 const PARCHMENT_UI_STYLE := preload("res://scripts/ui/parchment_ui_style.gd")
 
 const OPTIONS := [
+	&"input_mode",
 	&"handedness",
 	&"joystick_scale",
 	&"joystick_deadzone",
-	&"show_test_buttons",
 	&"reduce_flashing",
-	&"min_confidence",
-	&"music_volume",
-	&"sfx_volume",
 	&"back",
 ]
 
@@ -60,18 +57,16 @@ func confirm_selection() -> void:
 		return
 	var option_id: StringName = OPTIONS[_selected_index]
 	match option_id:
+		&"input_mode":
+			GameState.set_setting(option_id, "headset" if GameState.get_setting(option_id) == "two_hands" else "two_hands")
 		&"handedness":
 			GameState.set_setting(option_id, "right" if GameState.get_setting(option_id) == "left" else "left")
 		&"joystick_scale":
 			GameState.set_setting(option_id, _next_float(float(GameState.get_setting(option_id)), [0.8, 1.0, 1.2, 1.4]))
 		&"joystick_deadzone":
 			GameState.set_setting(option_id, _next_float(float(GameState.get_setting(option_id)), [0.08, 0.12, 0.18, 0.24]))
-		&"show_test_buttons", &"reduce_flashing":
+		&"reduce_flashing":
 			GameState.set_setting(option_id, not bool(GameState.get_setting(option_id)))
-		&"min_confidence":
-			GameState.set_setting(option_id, _next_float(float(GameState.get_setting(option_id)), [0.50, 0.60, 0.70, 0.80]))
-		&"music_volume", &"sfx_volume":
-			GameState.set_setting(option_id, _next_float(float(GameState.get_setting(option_id)), [0.0, 0.25, 0.50, 0.75, 1.0]))
 		&"back":
 			close_menu()
 	_refresh()
@@ -92,7 +87,7 @@ func _build_ui() -> void:
 	PARCHMENT_UI_STYLE.add_menu_background(self)
 
 	var heading := _make_label(38)
-	heading.text = "无障碍与脑电设置"
+	heading.text = "游戏设置"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_set_offsets(heading, -340.0, 48.0, 340.0, 100.0)
@@ -136,11 +131,11 @@ func _build_ui() -> void:
 	_set_offsets(hint, -500.0, 178.0, 500.0, 216.0)
 	PARCHMENT_UI_STYLE.style_label(hint, &"muted")
 
-	var previous := _make_button("← 左看 / Q\n上一个", Control.PRESET_CENTER, Vector4(-420.0, 228.0, -150.0, 300.0))
+	var previous := _make_button("【左看】\n上一个", Control.PRESET_CENTER, Vector4(-420.0, 228.0, -150.0, 300.0))
 	previous.pressed.connect(func(): navigate(-1))
-	var next := _make_button("右看 / E →\n下一个", Control.PRESET_CENTER, Vector4(150.0, 228.0, 420.0, 300.0))
+	var next := _make_button("【右看】\n下一个", Control.PRESET_CENTER, Vector4(150.0, 228.0, 420.0, 300.0))
 	next.pressed.connect(func(): navigate(1))
-	_confirm_button = _make_button("咬牙 / Space\n切换", Control.PRESET_CENTER, Vector4(-135.0, 228.0, 135.0, 300.0))
+	_confirm_button = _make_button("【咬牙】\n切换", Control.PRESET_CENTER, Vector4(-135.0, 228.0, 135.0, 300.0))
 	_confirm_button.pressed.connect(confirm_selection)
 
 	var close_button := Button.new()
@@ -191,19 +186,16 @@ func _refresh() -> void:
 	_value_label.text = _option_value(option_id)
 	_description_label.text = _option_description(option_id)
 	var confirm_text := "返回" if option_id == &"back" else "切换"
-	_confirm_button.text = "咬牙 / Space\n%s" % confirm_text
+	_confirm_button.text = "【咬牙】\n%s" % confirm_text
 
 
 func _option_title(option_id: StringName) -> String:
 	match option_id:
-		&"handedness": return "单手布局"
+		&"input_mode": return "游戏操控模式"
+		&"handedness": return "移动轮盘位置"
 		&"joystick_scale": return "移动轮盘大小"
 		&"joystick_deadzone": return "移动轮盘死区"
-		&"show_test_buttons": return "屏幕测试动作按钮"
 		&"reduce_flashing": return "减少闪动"
-		&"min_confidence": return "识别置信度门槛"
-		&"music_volume": return "背景音乐音量"
-		&"sfx_volume": return "游戏音效音量"
 		&"back": return "返回暂停菜单"
 	return ""
 
@@ -211,26 +203,21 @@ func _option_title(option_id: StringName) -> String:
 func _option_value(option_id: StringName) -> String:
 	var value: Variant = GameState.get_setting(option_id)
 	match option_id:
+		&"input_mode": return "双手模式" if value == "two_hands" else "耳机模式"
 		&"handedness": return "左手使用（轮盘在左）" if value == "left" else "右手使用（轮盘在右）"
 		&"joystick_scale": return "%d%%" % int(round(float(value) * 100.0))
 		&"joystick_deadzone": return "%d%%" % int(round(float(value) * 100.0))
-		&"show_test_buttons": return "显示" if bool(value) else "隐藏"
 		&"reduce_flashing": return "开启" if bool(value) else "关闭"
-		&"min_confidence": return "%d%%" % int(round(float(value) * 100.0))
-		&"music_volume", &"sfx_volume": return "%d%%" % int(round(float(value) * 100.0))
 		&"back": return "保存并返回"
 	return ""
 
 
 func _option_description(option_id: StringName) -> String:
 	match option_id:
-		&"handedness": return "把移动轮盘放到可用手一侧；测试动作按钮放在另一侧。"
+		&"input_mode": return "双手模式把三个屏幕按钮集中在轮盘另一侧；耳机模式把两个技能提示分别放在屏幕左右两侧。"
+		&"handedness": return "把可移动轮盘放到您能够使用的手一侧。手指落在该侧屏幕下半部时，轮盘会自动移动到触点。"
 		&"joystick_scale": return "较大的轮盘更容易精确拖动，但会占用更多画面。"
 		&"joystick_deadzone": return "死区越大，手指轻微抖动越不容易让角色误移动。"
-		&"show_test_buttons": return "仅控制平板上的左看、右看、咬牙测试按钮；键盘测试仍可用。"
 		&"reduce_flashing": return "减少后续受伤、技能和屏幕特效中的高频闪动。"
-		&"min_confidence": return "输入法主程序提交的识别结果低于该数值时会被忽略。"
-		&"music_volume": return "调整未来加入的BGM音量；游戏暂停时BGM也会暂停。"
-		&"sfx_volume": return "调整攻击、受伤、拾取和菜单等音效的统一音量。"
 		&"back": return "也可以直接点击右上角关闭。"
 	return ""

@@ -7,6 +7,10 @@ func _initialize() -> void:
 
 func _run_checks() -> void:
 	var scene: PackedScene = load("res://scenes/main.tscn")
+	var catalog := root.get_node_or_null("WeaponCatalog")
+	if catalog == null:
+		_fail("法杖目录自动加载失败。")
+		return
 	var main = scene.instantiate()
 	root.add_child(main)
 	await process_frame
@@ -29,7 +33,7 @@ func _run_checks() -> void:
 	second_enemy.global_position = beam_start + Vector2(360.0, 0.0)
 	for enemy_index in range(2, main.enemies.size()):
 		main.enemies[enemy_index].global_position = beam_start + Vector2(260.0, 180.0 + 70.0 * enemy_index)
-	main._equip_weapon(WeaponCatalog.make_weapon(&"prism", &"C"), false)
+	main._equip_weapon(catalog.make_weapon(&"prism", &"C"), false)
 	main._fire_piercing(first_enemy)
 	if first_enemy.health >= 100.0 or second_enemy.health >= 100.0:
 		_fail("棱镜光束没有伤害路径上的所有敌人。")
@@ -103,6 +107,9 @@ func _run_checks() -> void:
 	var puddle_sprite := puddles[0].get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 	if puddle_sprite == null or puddle_sprite.sprite_frames.get_frame_count(&"bubble") != 6:
 		_fail("精英岩浆地面没有正确加载6帧动画。")
+		return
+	if not is_equal_approx((puddles[0] as EliteLavaPuddle).tick_interval, 0.5):
+		_fail("精英岩浆池没有按每0.5秒一次的频率结算伤害。")
 		return
 
 	var projectile_scene: PackedScene = load("res://scenes/effects/enemy_projectile.tscn")

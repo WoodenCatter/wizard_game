@@ -7,6 +7,8 @@ const ENEMY_SCENE := preload("res://scenes/entities/enemy.tscn")
 const DARK_MAGE_ENEMY_SCENE := preload("res://scenes/entities/dark_mage_enemy.tscn")
 const SKELETON_ARCHER_ENEMY_SCENE := preload("res://scenes/entities/skeleton_archer_enemy.tscn")
 const MAGMA_ENEMY_SCENE := preload("res://scenes/entities/magma_enemy.tscn")
+const POISONER_ENEMY_SCENE := preload("res://scenes/entities/poisoner_enemy.tscn")
+const DARK_TURRET_ENEMY_SCENE := preload("res://scenes/entities/dark_turret_enemy.tscn")
 const JOYSTICK_SCRIPT := preload("res://scripts/ui/virtual_joystick.gd")
 const WORKBENCH_MENU_SCRIPT := preload("res://scripts/ui/workbench_menu.gd")
 const SKILL_TERMINAL_MENU_SCRIPT := preload("res://scripts/ui/skill_terminal_menu.gd")
@@ -14,10 +16,13 @@ const ACCESSIBILITY_MENU_SCRIPT := preload("res://scripts/ui/accessibility_menu.
 const PARCHMENT_UI_STYLE := preload("res://scripts/ui/parchment_ui_style.gd")
 const COOLDOWN_ACTION_BUTTON_SCRIPT := preload("res://scripts/ui/cooldown_action_button.gd")
 const OFFSCREEN_INDICATOR_SCRIPT := preload("res://scripts/ui/offscreen_indicator_layer.gd")
+const INTRODUCTION_MENU_SCRIPT := preload("res://scripts/ui/game_introduction_menu.gd")
+const HANGING_ROOM_SIGN_SCRIPT := preload("res://scripts/ui/hanging_room_sign.gd")
 const CHEST_SCENE := preload("res://scenes/entities/chest.tscn")
 const DAMAGE_NUMBER_SCENE := preload("res://scenes/effects/damage_number.tscn")
 const LASER_EFFECT_SCENE := preload("res://scenes/effects/laser_effect.tscn")
 const PLAYER_WEAPON_PROJECTILE_SCENE := preload("res://scenes/effects/player_weapon_projectile.tscn")
+const COLLISION_HIT_TEST := preload("res://scripts/utils/collision_shape_hit_test.gd")
 const PRISM_BEAM_EFFECT_SCENE := preload("res://scenes/effects/prism_beam_effect.tscn")
 const THUNDER_EFFECT_SCENE := preload("res://scenes/effects/thunder_effect.tscn")
 const CURRENCY_PICKUP_SCENE := preload("res://scenes/entities/currency_pickup.tscn")
@@ -26,8 +31,8 @@ const HEALTH_POTION_SCENE := preload("res://scenes/entities/health_potion.tscn")
 const SKILL_COMPANION_SCENE := preload("res://scenes/entities/skill_companion.tscn")
 const ROOM_PORTAL_SCENE := preload("res://scenes/world/room_portal.tscn")
 const ENEMY_SPAWN_MARKER_SCENE := preload("res://scenes/effects/enemy_spawn_marker.tscn")
-const FAMILIAR_SCRIPT := preload("res://scripts/entities/weapon_familiar.gd")
-const METEOR_MARKER_SCRIPT := preload("res://scripts/effects/meteor_marker.gd")
+const FAMILIAR_SCENE := preload("res://scenes/effects/weapon_familiar.tscn")
+const METEOR_MARKER_SCENE := preload("res://scenes/effects/meteor_marker.tscn")
 const ROOM_VISUAL_SCENE := preload("res://scenes/world/graybox_room.tscn")
 const CURRENCY_HUD_TEXTURE := preload("res://assets/props/currency_pickups_sheet.png")
 const DEFAULT_ENEMY_ARCHETYPE := preload("res://data/enemies/graybox_slime.tres")
@@ -117,7 +122,7 @@ var _familiar_refresh_timer := FAMILIAR_REFRESH_INTERVAL
 var _health_bar: ProgressBar
 var _health_label: Label
 var _temporary_health_label: Label
-var _room_label: Label
+var _room_sign: HangingRoomSign
 var _currency_hud: HBoxContainer
 var _currency_value_labels: Dictionary = {}
 var _weapon_icon: TextureRect
@@ -126,6 +131,7 @@ var _displayed_weapon_texture_path := ""
 var _prompt_label: Label
 var _message_label: Label
 var _bci_status_label: Label
+var _message_panel: Panel
 var _left_button: CooldownActionButton
 var _right_button: CooldownActionButton
 var _clench_button: CooldownActionButton
@@ -133,9 +139,8 @@ var _pause_overlay: ColorRect
 var _workbench_menu: Variant
 var _skill_terminal_menu: Variant
 var _accessibility_menu: Variant
+var _introduction_menu: GameIntroductionMenu
 var _reset_confirm_until_msec := 0
-var _force_chest_button: Button
-var _force_elite_button: Button
 var _force_elite_portal_button: Button
 var _debug_weapon_button: Button
 var _debug_weapon_index := 0
@@ -146,6 +151,7 @@ var _pause_nav_buttons: Array[Button] = []
 var _pause_nav_index := 0
 var _bci_result_text := ""
 var _bci_result_until_msec := 0
+var _bci_result_color := Color("#8deeff")
 
 
 func _ready() -> void:
@@ -167,6 +173,8 @@ func _ready() -> void:
 	_on_viewport_size_changed()
 	_run_seed = int(Time.get_ticks_usec()) ^ int(randi())
 	_enter_hub("欢迎回来。靠近右侧传送门并咬牙开始。")
+	if GameState.needs_onboarding() and not GameState.is_test_mode():
+		call_deferred("_show_first_run_introduction")
 	queue_redraw()
 
 
@@ -287,10 +295,11 @@ func _create_ui() -> void:
 	_weapon_icon.rotation = -PI * 0.5
 	_weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	weapon_panel.add_child(_weapon_icon)
-	_room_label = _make_label(_safe_ui_root, Vector2(-150.0, 18.0), Vector2(300.0, 44.0), 26)
-	_room_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_set_offsets(_room_label, -150.0, 18.0, 150.0, 62.0)
-	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_room_sign = HANGING_ROOM_SIGN_SCRIPT.new() as HangingRoomSign
+	_room_sign.name = "RoomHangingSign"
+	_room_sign.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_set_offsets(_room_sign, -180.0, 0.0, 180.0, 76.0)
+	_safe_ui_root.add_child(_room_sign)
 	_create_currency_hud(_safe_ui_root)
 
 	var pause_button := Button.new()
@@ -303,32 +312,40 @@ func _create_ui() -> void:
 	pause_button.pressed.connect(_show_pause_menu)
 	_safe_ui_root.add_child(pause_button)
 
-	_message_label = _make_label(_safe_ui_root, Vector2(-330.0, 72.0), Vector2(660.0, 42.0), 22)
-	_message_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_set_offsets(_message_label, -330.0, 72.0, 330.0, 114.0)
-	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message_panel = Panel.new()
+	_message_panel.name = "PlayerInformationPanel"
+	_message_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	# 与左侧法杖框保持相同宽度，向下加高以容纳多行提示而不遮挡过多视野。
+	_set_offsets(_message_panel, -318.0, 66.0, -18.0, 276.0)
+	_message_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_message_panel.add_theme_stylebox_override("panel", _information_panel_style())
+	_safe_ui_root.add_child(_message_panel)
+	_message_label = _make_label(_message_panel, Vector2(14.0, 8.0), Vector2(272.0, 72.0), 18)
+	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message_label.add_theme_color_override("font_color", Color("#ffe28a"))
-	_bci_status_label = _make_label(_safe_ui_root, Vector2(-360.0, 114.0), Vector2(720.0, 34.0), 18)
-	_bci_status_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_set_offsets(_bci_status_label, -360.0, 114.0, 360.0, 148.0)
-	_bci_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_label = _make_label(_message_panel, Vector2(14.0, 82.0), Vector2(272.0, 92.0), 18)
+	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_prompt_label.add_theme_color_override("font_color", Color("#c9f3ff"))
+	_bci_status_label = _make_label(_message_panel, Vector2(14.0, 180.0), Vector2(272.0, 22.0), 14)
+	_bci_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_bci_status_label.add_theme_color_override("font_color", Color("#8deeff"))
-	_prompt_label = _make_label(_safe_ui_root, Vector2(-330.0, -142.0), Vector2(660.0, 38.0), 22)
-	_prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_set_offsets(_prompt_label, -330.0, -142.0, 330.0, -104.0)
-	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt_label.add_theme_color_override("font_color", Color("#a8f0ff"))
 
 	joystick = GrayboxJoystick.new()
-	joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_set_offsets(joystick, 24.0, -210.0, 204.0, -30.0)
+	joystick.name = "FloatingJoystick"
+	joystick.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_safe_ui_root.add_child(joystick)
+	# 全屏触摸接收层放在HUD绘制顺序下方，让暂停和动作按钮优先接收点击。
+	_safe_ui_root.move_child(joystick, 0)
 
-	_left_button = _make_action_button(_safe_ui_root, "左看 / Q\n雷闪", Vector2(-526.0, -126.0), 0, Color("#63dfff"))
+	_left_button = _make_action_button(_safe_ui_root, "【左看】闪电\n冷却完毕", Vector2(-526.0, -140.0), 0, Color("#63dfff"))
 	_left_button.pressed.connect(func(): InputRouter.submit_test_action(InputRouter.ActionType.LOOK_LEFT, "tablet_button"))
-	_right_button = _make_action_button(_safe_ui_root, "右看 / E\n狂暴", Vector2(-352.0, -126.0), 2, Color("#dd72ff"))
+	_right_button = _make_action_button(_safe_ui_root, "【右看】狂暴\n冷却完毕", Vector2(-352.0, -140.0), 2, Color("#dd72ff"))
 	_right_button.pressed.connect(func(): InputRouter.submit_test_action(InputRouter.ActionType.LOOK_RIGHT, "tablet_button"))
-	_clench_button = _make_action_button(_safe_ui_root, "咬牙 / Space\n交互", Vector2(-178.0, -126.0), 1, Color("#ffc45c"))
+	_clench_button = _make_action_button(_safe_ui_root, "【咬牙】\n交互", Vector2(-178.0, -140.0), 1, Color("#ffc45c"))
 	_clench_button.pressed.connect(func(): InputRouter.submit_test_action(InputRouter.ActionType.CLENCH, "tablet_button"))
 
 	_create_pause_overlay(_ui_root)
@@ -343,6 +360,10 @@ func _create_ui() -> void:
 	_accessibility_menu = ACCESSIBILITY_MENU_SCRIPT.new()
 	_accessibility_menu.menu_closed.connect(_on_accessibility_menu_closed)
 	_ui_root.add_child(_accessibility_menu)
+	_introduction_menu = INTRODUCTION_MENU_SCRIPT.new() as GameIntroductionMenu
+	_introduction_menu.introduction_completed.connect(_on_introduction_completed)
+	_introduction_menu.menu_closed.connect(_on_introduction_closed)
+	_ui_root.add_child(_introduction_menu)
 	_apply_safe_area()
 	_apply_accessibility_settings()
 
@@ -415,7 +436,7 @@ func _create_currency_hud(parent: Control) -> void:
 func _make_action_button(parent: Control, text_value: String, position_value: Vector2, frame_index: int, accent_color: Color) -> CooldownActionButton:
 	var button := COOLDOWN_ACTION_BUTTON_SCRIPT.new() as CooldownActionButton
 	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_set_offsets(button, position_value.x, position_value.y, position_value.x + 164.0, position_value.y + 104.0)
+	_set_offsets(button, position_value.x, position_value.y, position_value.x + 164.0, position_value.y + 118.0)
 	parent.add_child(button)
 	button.configure_skin(frame_index, accent_color)
 	button.set_display_text(text_value)
@@ -434,13 +455,21 @@ func _health_bar_style(background: Color, border: Color, border_width: int) -> S
 
 func _hud_panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.025, 0.045, 0.085, 0.92)
+	style.bg_color = Color(0.025, 0.045, 0.085, 0.60)
 	style.border_color = Color("#8d6d38")
 	style.set_border_width_all(3)
 	style.set_corner_radius_all(14)
 	style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
 	style.shadow_size = 5
 	style.shadow_offset = Vector2(0.0, 3.0)
+	return style
+
+
+func _information_panel_style() -> StyleBoxFlat:
+	var style := _hud_panel_style()
+	style.bg_color = Color(0.025, 0.038, 0.065, 0.60)
+	style.border_color = Color("#d1a04d")
+	style.set_corner_radius_all(11)
 	return style
 
 
@@ -472,22 +501,18 @@ func _create_pause_overlay(parent: Control) -> void:
 	PARCHMENT_UI_STYLE.style_label(note, &"muted")
 	_pause_overlay.add_child(note)
 
-	var add_silver := _make_pause_button("+50 银币", Vector4(-330.0, -176.0, -120.0, -130.0))
-	add_silver.pressed.connect(func(): GameState.add_currency(&"silver", 50))
-	var add_gold := _make_pause_button("+20 金币", Vector4(-105.0, -176.0, 105.0, -130.0))
-	add_gold.pressed.connect(func(): GameState.add_currency(&"gold", 20))
+	var add_silver := _make_pause_button("+10000 银币", Vector4(-330.0, -176.0, -120.0, -130.0))
+	add_silver.pressed.connect(func(): GameState.add_currency(&"silver", 10000))
+	var add_gold := _make_pause_button("+10000 金币", Vector4(-105.0, -176.0, 105.0, -130.0))
+	add_gold.pressed.connect(func(): GameState.add_currency(&"gold", 10000))
 	var add_diamond := _make_pause_button("+100 钻石", Vector4(120.0, -176.0, 330.0, -130.0))
 	add_diamond.pressed.connect(func(): GameState.add_currency(&"diamond", 100))
 
-	_force_chest_button = _make_pause_button("下房：随机宝箱", Vector4(-420.0, -118.0, -215.0, -72.0))
-	_force_chest_button.pressed.connect(_toggle_force_chest)
-	_force_elite_button = _make_pause_button("下房：随机精英", Vector4(-210.0, -118.0, -5.0, -72.0))
-	_force_elite_button.pressed.connect(_toggle_force_elite)
-	_force_elite_portal_button = _make_pause_button("下关：随机精英门", Vector4(5.0, -118.0, 210.0, -72.0))
+	_force_elite_portal_button = _make_pause_button("下关：随机精英门", Vector4(-215.0, -118.0, -5.0, -72.0))
 	_force_elite_portal_button.pressed.connect(_toggle_force_elite_portal)
-	_debug_weapon_button = _make_pause_button("测试：辉石 A", Vector4(215.0, -118.0, 420.0, -72.0))
+	_debug_weapon_button = _make_pause_button("测试：辉石 A", Vector4(5.0, -118.0, 215.0, -72.0))
 	_debug_weapon_button.pressed.connect(_spawn_debug_weapon)
-	for debug_button in [_force_chest_button, _force_elite_button, _force_elite_portal_button, _debug_weapon_button]:
+	for debug_button in [_force_elite_portal_button, _debug_weapon_button]:
 		debug_button.add_theme_font_size_override("font_size", 17)
 
 	var resume := _make_pause_button("继续游戏", Vector4(-150.0, -58.0, 150.0, -12.0))
@@ -495,7 +520,7 @@ func _create_pause_overlay(parent: Control) -> void:
 	resume.pressed.connect(_hide_pause_menu)
 	_register_pause_nav_button(resume)
 
-	var accessibility := _make_pause_button("无障碍 / 脑电设置", Vector4(-150.0, -4.0, 150.0, 42.0))
+	var accessibility := _make_pause_button("游戏设置", Vector4(-150.0, -4.0, 150.0, 42.0))
 	accessibility.add_theme_font_size_override("font_size", 23)
 	accessibility.pressed.connect(_show_accessibility_menu)
 	_register_pause_nav_button(accessibility)
@@ -509,15 +534,15 @@ func _create_pause_overlay(parent: Control) -> void:
 	reset_save.pressed.connect(func(): _request_reset_save(reset_save))
 	_register_pause_nav_button(reset_save)
 
-	var exit_host := _make_pause_button("返回输入法主界面", Vector4(-150.0, 158.0, 150.0, 204.0))
+	var exit_host := _make_pause_button("退出游戏", Vector4(-150.0, 158.0, 150.0, 204.0))
 	exit_host.pressed.connect(_exit_to_host)
 	_register_pause_nav_button(exit_host)
 
-	var previous_hint := _make_pause_button("← 左看 / Q\n上一个", Vector4(-420.0, 226.0, -150.0, 296.0))
+	var previous_hint := _make_pause_button("【左看】\n上一个", Vector4(-420.0, 226.0, -150.0, 296.0))
 	previous_hint.pressed.connect(func(): _navigate_pause_menu(-1))
-	var confirm_hint := _make_pause_button("咬牙 / Space\n执行", Vector4(-135.0, 226.0, 135.0, 296.0))
+	var confirm_hint := _make_pause_button("【咬牙】\n执行", Vector4(-135.0, 226.0, 135.0, 296.0))
 	confirm_hint.pressed.connect(_confirm_pause_selection)
-	var next_hint := _make_pause_button("右看 / E →\n下一个", Vector4(150.0, 226.0, 420.0, 296.0))
+	var next_hint := _make_pause_button("【右看】\n下一个", Vector4(150.0, 226.0, 420.0, 296.0))
 	next_hint.pressed.connect(func(): _navigate_pause_menu(1))
 
 
@@ -567,19 +592,10 @@ func _request_reset_save(button: Button) -> void:
 		GameState.reset_save_data()
 		_hide_pause_menu()
 		_enter_hub("永久存档已经重置。")
+		_show_first_run_introduction()
 	else:
 		_reset_confirm_until_msec = now + 4000
 		button.text = "再次点击确认重置"
-
-
-func _toggle_force_chest() -> void:
-	_force_next_chest = not _force_next_chest
-	_update_force_button_text()
-
-
-func _toggle_force_elite() -> void:
-	_force_next_elite = not _force_next_elite
-	_update_force_button_text()
 
 
 func _toggle_force_elite_portal() -> void:
@@ -600,10 +616,6 @@ func _spawn_debug_weapon() -> void:
 
 
 func _update_force_button_text() -> void:
-	if is_instance_valid(_force_chest_button):
-		_force_chest_button.text = "下房：强制宝箱 ✓" if _force_next_chest else "下房：随机宝箱"
-	if is_instance_valid(_force_elite_button):
-		_force_elite_button.text = "下房：强制精英 ✓" if _force_next_elite else "下房：随机精英"
 	if is_instance_valid(_force_elite_portal_button):
 		_force_elite_portal_button.text = "下关：强制精英门 ✓" if _force_next_elite_portal else "下关：随机精英门"
 
@@ -708,6 +720,26 @@ func _get_current_weapon_attack_range() -> float:
 	return attack_range
 
 
+func _get_safe_player_attack_origin() -> Vector2:
+	var desired_tip := player.get_staff_tip_global_position()
+	if not is_instance_valid(room_visual):
+		return desired_tip
+	var body_origin := player.global_position
+	var collision_shape := player.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if is_instance_valid(collision_shape):
+		body_origin = collision_shape.global_position
+	var tip_offset := desired_tip - body_origin
+	if tip_offset.length() <= 0.01:
+		return body_origin
+	var tip_direction := tip_offset.normalized()
+	var wall_hit: Dictionary = room_visual.raycast_environment(body_origin, tip_direction, tip_offset.length(), 8.0)
+	if bool(wall_hit.get("hit", false)):
+		return Vector2(wall_hit.position) - tip_direction * 3.0
+	if not room_visual.is_point_clear(desired_tip, 8.0):
+		return body_origin
+	return desired_tip
+
+
 func _fire_current_weapon(target: GrayboxEnemy) -> void:
 	var style := StringName(current_weapon.get("style", &"beam"))
 	match style:
@@ -735,7 +767,9 @@ func _damage_roll(base_damage: float) -> Dictionary:
 
 func _fire_beam(target: GrayboxEnemy) -> void:
 	var roll := _damage_roll(float(current_weapon.get("damage", 5.0)))
-	_beam_start = player.get_staff_tip_global_position()
+	_beam_start = _get_safe_player_attack_origin()
+	if not _has_line_of_sight(_beam_start, target.global_position):
+		return
 	_beam_end = target.global_position
 	_spawn_laser_effect(_beam_start, _beam_end, Color("#b8eaff"))
 	target.take_damage(float(roll.damage), bool(roll.critical))
@@ -743,7 +777,9 @@ func _fire_beam(target: GrayboxEnemy) -> void:
 
 func _fire_frost(target: GrayboxEnemy) -> void:
 	var roll := _damage_roll(float(current_weapon.get("damage", 4.0)))
-	var start := player.get_staff_tip_global_position()
+	var start := _get_safe_player_attack_origin()
+	if not _has_line_of_sight(start, target.global_position):
+		return
 	_spawn_laser_effect(start, target.global_position, Color("#75ddff"))
 	target.take_damage(float(roll.damage), bool(roll.critical))
 	if is_instance_valid(target):
@@ -756,7 +792,10 @@ func _fire_frost(target: GrayboxEnemy) -> void:
 func _fire_burst(target: GrayboxEnemy) -> void:
 	var roll := _damage_roll(float(current_weapon.get("damage", 4.5)))
 	var impact_position := target.global_position
-	_spawn_laser_effect(player.get_staff_tip_global_position(), impact_position, Color("#ff8a4d"))
+	var start := _get_safe_player_attack_origin()
+	if not _has_line_of_sight(start, impact_position):
+		return
+	_spawn_laser_effect(start, impact_position, Color("#ff8a4d"))
 	target.take_damage(float(roll.damage), bool(roll.critical))
 	var radius := float(current_weapon.get("splash_radius", 105.0))
 	var burn_total := GameState.apply_damage_bonus(float(current_weapon.get("burn_damage", 3.0)))
@@ -767,7 +806,7 @@ func _fire_burst(target: GrayboxEnemy) -> void:
 
 
 func _fire_scatter(target: GrayboxEnemy) -> void:
-	var start := player.get_staff_tip_global_position()
+	var start := _get_safe_player_attack_origin()
 	var target_angle := (target.global_position - start).angle()
 	var pellet_count := int(current_weapon.get("pellet_count", 3))
 	var spread := deg_to_rad(float(current_weapon.get("spread_degrees", 24.0)))
@@ -778,7 +817,7 @@ func _fire_scatter(target: GrayboxEnemy) -> void:
 		var projectile := PLAYER_WEAPON_PROJECTILE_SCENE.instantiate() as PlayerWeaponProjectile
 		add_child(projectile)
 		projectile.configure(
-			start + direction * 10.0,
+			start,
 			direction,
 			float(current_weapon.get("projectile_speed", 500.0)),
 			float(roll.damage),
@@ -789,7 +828,7 @@ func _fire_scatter(target: GrayboxEnemy) -> void:
 
 
 func _fire_piercing(target: GrayboxEnemy) -> void:
-	var start := player.get_staff_tip_global_position()
+	var start := _get_safe_player_attack_origin()
 	var direction := (target.global_position - start).normalized()
 	# 攻击范围只负责判断能否锁定目标。棱镜光束一旦发射，每一段都必须
 	# 延伸到实际墙面或障碍物，再按稀有度继续完整反射，不能被锁敌距离裁短。
@@ -803,16 +842,9 @@ func _fire_piercing(target: GrayboxEnemy) -> void:
 		for enemy in enemies.duplicate():
 			if not is_instance_valid(enemy) or hit_ids.has(enemy.get_instance_id()):
 				continue
-			var hit_center: Vector2 = enemy.global_position
-			var hit_radius: float = 22.0 * maxf(absf(enemy.scale.x), absf(enemy.scale.y))
-			var collision_shape := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
-			if is_instance_valid(collision_shape):
-				hit_center = collision_shape.global_position
-				if collision_shape.shape is CircleShape2D:
-					hit_radius = (collision_shape.shape as CircleShape2D).radius * maxf(absf(enemy.scale.x), absf(enemy.scale.y))
-			var closest := Geometry2D.get_closest_point_to_segment(hit_center, segment_start, segment_end)
-			# 光束视觉只需擦到敌人的碰撞体就应算命中，而不是要求敌人中心精确压在线上。
-			if closest.distance_to(hit_center) <= beam_width + hit_radius:
+			var beam_hit := COLLISION_HIT_TEST.intersect_node_segment(enemy, segment_start, segment_end, beam_width)
+			# 光束视觉只需擦到敌人的实际碰撞体就应算命中，而不是要求敌人中心精确压在线上。
+			if bool(beam_hit.get("hit", false)):
 				var roll := _damage_roll(float(current_weapon.get("damage", 4.5)))
 				enemy.take_damage(float(roll.damage), bool(roll.critical))
 				hit_ids[enemy.get_instance_id()] = true
@@ -820,7 +852,7 @@ func _fire_piercing(target: GrayboxEnemy) -> void:
 
 func _fire_meteor(target: GrayboxEnemy) -> void:
 	var roll := _damage_roll(float(current_weapon.get("damage", 18.0)))
-	var marker := METEOR_MARKER_SCRIPT.new() as MeteorMarker
+	var marker := METEOR_MARKER_SCENE.instantiate() as MeteorMarker
 	marker.configure(
 		target.global_position,
 		float(current_weapon.get("impact_radius", 82.0)),
@@ -951,10 +983,11 @@ func _nearest_enemy() -> GrayboxEnemy:
 	var nearest: GrayboxEnemy
 	var attack_range := _get_current_weapon_attack_range()
 	var nearest_distance := attack_range * attack_range
+	var attack_origin := _get_safe_player_attack_origin()
 	for enemy in enemies:
 		if not is_instance_valid(enemy):
 			continue
-		if not _has_line_of_sight(player.get_staff_tip_global_position(), enemy.global_position):
+		if not _has_line_of_sight(attack_origin, enemy.global_position):
 			continue
 		var distance := player.global_position.distance_squared_to(enemy.global_position)
 		if distance < nearest_distance:
@@ -968,7 +1001,7 @@ func _has_line_of_sight(origin: Vector2, target_position: Vector2) -> bool:
 	if offset.length() <= 0.01 or not is_instance_valid(room_visual):
 		return true
 	var hit: Dictionary = room_visual.raycast_environment(origin, offset.normalized(), offset.length(), 2.0)
-	return not bool(hit.get("hit", false)) or float(hit.distance) >= offset.length() - 18.0
+	return not bool(hit.get("hit", false))
 
 
 func _update_enemy_combat_targets() -> void:
@@ -1004,12 +1037,6 @@ func _clear_skill_companion() -> void:
 	for enemy in enemies:
 		if is_instance_valid(enemy):
 			enemy.target = player
-
-
-func _move_companion_to_new_room() -> void:
-	if not is_instance_valid(skill_companion):
-		return
-	skill_companion.update_room_context(room_rect, room_visual as GrayboxRoomVisual)
 
 
 func _safe_position_near_player(distance: float) -> Vector2:
@@ -1185,7 +1212,7 @@ func _refill_familiars() -> void:
 	var color := WeaponCatalog.rarity_color(StringName(current_weapon.get("rarity", &"C")))
 	var desired_count := int(current_weapon.get("familiar_count", 1))
 	while _familiars.size() < desired_count:
-		var familiar := FAMILIAR_SCRIPT.new() as WeaponFamiliar
+		var familiar := FAMILIAR_SCENE.instantiate() as WeaponFamiliar
 		add_child(familiar)
 		familiar.configure(color)
 		_familiars.append(familiar)
@@ -1215,7 +1242,9 @@ func _try_absorb_damage_with_familiar(_amount: float) -> bool:
 
 func _on_action_received(action_type: InputRouter.ActionType, _source: String, _captured_at_msec: int, _confidence: float) -> void:
 	if get_tree().paused:
-		if is_instance_valid(_accessibility_menu) and _accessibility_menu.visible:
+		if is_instance_valid(_introduction_menu) and _introduction_menu.visible:
+			_introduction_menu.handle_action(action_type)
+		elif is_instance_valid(_accessibility_menu) and _accessibility_menu.visible:
 			match action_type:
 				InputRouter.ActionType.LOOK_LEFT:
 					_accessibility_menu.navigate(-1)
@@ -1277,10 +1306,10 @@ func _cast_equipped_skill(slot: StringName) -> void:
 
 func _cast_skill_one() -> void:
 	if room_mode != RoomMode.COMBAT or enemies.is_empty():
-		_show_message("雷闪需要攻击范围内存在敌人。", 1.2)
+		_show_message("闪电需要攻击范围内存在敌人。", 1.2)
 		return
 	if _skill_one_cooldown > 0.0:
-		_show_message("雷闪还在冷却。", 1.0)
+		_show_message("闪电还在冷却。", 1.0)
 		return
 	var attack_range := _get_attack_range()
 	var targets: Array[GrayboxEnemy] = []
@@ -1288,17 +1317,17 @@ func _cast_skill_one() -> void:
 		if is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position) <= attack_range:
 			targets.append(enemy)
 	if targets.is_empty():
-		_show_message("攻击范围内没有敌人，雷闪未释放。", 1.2)
+		_show_message("攻击范围内没有敌人，闪电未释放。", 1.2)
 		return
 	_skill_one_cooldown = SKILL_ONE_COOLDOWN
 	player.play_cast_animation()
 	_spawn_thunder_burst(6, attack_range)
-	# 雷闪是独立技能伤害，不继承成长法阵的法杖伤害百分比。
+	# 闪电是独立技能伤害，不继承成长法阵的法杖伤害百分比。
 	var damage := GameState.get_skill_one_damage()
 	for enemy in targets:
 		if is_instance_valid(enemy):
 			enemy.take_damage(damage)
-	_show_message("雷闪！范围内%d个敌人受到%.0f点伤害。" % [targets.size(), damage], 1.5)
+	_show_message("闪电已释放：%d个敌人受到%.0f点伤害，进入12秒冷却。" % [targets.size(), damage], 2.0)
 
 
 func _spawn_thunder_burst(strike_count: int, effect_radius: float = -1.0) -> void:
@@ -1327,7 +1356,7 @@ func _cast_skill_three() -> void:
 	player.play_cast_animation()
 	player.attack_speed_multiplier = 2.0
 	_sync_player_buff_visuals()
-	_show_message("狂暴！普通攻击速度翻倍%.1f秒。" % _skill_three_active, 1.5)
+	_show_message("狂暴已释放：普通攻击速度翻倍%.1f秒。" % _skill_three_active, 1.8)
 
 
 func _cast_bloodlust() -> void:
@@ -1340,7 +1369,7 @@ func _cast_bloodlust() -> void:
 	_bloodlust_active = BLOODLUST_DURATION
 	player.play_cast_animation()
 	_sync_player_buff_visuals()
-	_show_message("嗜血开启！5秒内每次击杀恢复%.1f%%最大生命。" % (GameState.get_bloodlust_heal_fraction() * 100.0), 2.0)
+	_show_message("嗜血已释放：5秒内每次击杀恢复%.1f%%最大生命。" % (GameState.get_bloodlust_heal_fraction() * 100.0), 2.0)
 
 
 func _cast_companion() -> void:
@@ -1359,7 +1388,7 @@ func _cast_companion() -> void:
 	skill_companion.global_position = _safe_position_near_player(72.0)
 	skill_companion.died.connect(_on_skill_companion_died)
 	player.play_cast_animation()
-	_show_message("仆从加入战斗：生命%.0f，伤害%.0f。" % [skill_companion.max_health, skill_companion.damage], 1.8)
+	_show_message("仆从已释放：生命%.0f，伤害%.0f。" % [skill_companion.max_health, skill_companion.damage], 1.8)
 
 
 func _cast_teleport() -> void:
@@ -1374,7 +1403,7 @@ func _cast_teleport() -> void:
 	player.velocity = Vector2.ZERO
 	_teleport_cooldown = GameState.get_teleport_cooldown()
 	player.play_cast_animation()
-	_show_message("瞬移！已避开当前弹道并远离近战威胁。", 1.6)
+	_show_message("瞬移已释放：已避开当前弹道，技能进入%.1f秒冷却。" % _teleport_cooldown, 1.9)
 
 
 func _cast_harden() -> void:
@@ -1387,7 +1416,7 @@ func _cast_harden() -> void:
 	_harden_active = HARDEN_DURATION
 	player.set_temporary_health(GameState.get_harden_shield_health())
 	player.play_cast_animation()
-	_show_message("硬化！获得%.0f点临时生命，持续8秒。" % player.temporary_health, 1.7)
+	_show_message("硬化已释放：获得%.0f点临时生命，持续8秒。" % player.temporary_health, 1.9)
 
 
 func _interact() -> void:
@@ -1400,6 +1429,10 @@ func _interact() -> void:
 		elif player.global_position.distance_to(_skill_terminal_position()) <= INTERACTION_DISTANCE:
 			_skill_terminal_menu.open_menu()
 			player.movement_input = Vector2.ZERO
+		elif player.global_position.distance_to(_guide_sign_position()) <= INTERACTION_DISTANCE:
+			_show_game_guide()
+		elif player.global_position.distance_to(_monument_position()) <= INTERACTION_DISTANCE:
+			_show_message(_deepest_room_text(), 2.0)
 		elif is_instance_valid(portal) and portal.is_near_player(player):
 			_activate_portal_and_enter(1)
 		else:
@@ -1438,27 +1471,31 @@ func _update_interaction_prompt() -> void:
 	var nearby_exit_portal := _nearby_exit_portal()
 	if room_mode == RoomMode.HUB:
 		if player.global_position.distance_to(_workbench_position()) <= INTERACTION_DISTANCE:
-			_prompt_label.text = "咬牙 / Space：进入成长法阵"
+			_prompt_label.text = "【咬牙】进入成长法阵"
 		elif player.global_position.distance_to(_skill_terminal_position()) <= INTERACTION_DISTANCE:
-			_prompt_label.text = "咬牙 / Space：进入星术法阵"
+			_prompt_label.text = "【咬牙】进入星术法阵"
+		elif player.global_position.distance_to(_guide_sign_position()) <= INTERACTION_DISTANCE:
+			_prompt_label.text = "【咬牙】阅读悬浮的《冒险指南》"
+		elif player.global_position.distance_to(_monument_position()) <= INTERACTION_DISTANCE:
+			_prompt_label.text = _deepest_room_text()
 		elif is_instance_valid(portal) and portal.is_near_player(player):
-			_prompt_label.text = "咬牙 / Space：进入第1战斗房"
+			_prompt_label.text = "【咬牙】进入第1战斗房"
 		else:
-			_prompt_label.text = "站上成长法阵、星术法阵，或靠近右侧传送门进行交互"
+			_prompt_label.text = "靠近法阵、纪念碑、冒险指南或传送门，可以查看对应提示。"
 	elif room_cleared:
 		if is_instance_valid(health_potion) and health_potion.is_near_player():
-			_prompt_label.text = "咬牙 / Space：饮用血瓶，恢复5点生命"
+			_prompt_label.text = "【咬牙】饮用血瓶，恢复5点生命"
 		elif is_instance_valid(chest) and not chest.opened:
 			if player.global_position.distance_to(chest.global_position) <= INTERACTION_DISTANCE:
-				_prompt_label.text = "咬牙 / Space：开启宝箱"
+				_prompt_label.text = "【咬牙】开启宝箱"
 			elif is_instance_valid(nearby_weapon) and nearby_weapon.is_near_player():
-				_prompt_label.text = "咬牙 / Space：切换为%s" % WeaponCatalog.display_label(nearby_weapon.weapon)
+				_prompt_label.text = _weapon_pickup_prompt(nearby_weapon)
 			else:
 				_prompt_label.text = "宝箱已解锁；可以开箱、换法杖或进入传送门"
 		elif is_instance_valid(nearby_weapon) and nearby_weapon.is_near_player():
-			_prompt_label.text = "咬牙 / Space：切换为%s" % WeaponCatalog.display_label(nearby_weapon.weapon)
+			_prompt_label.text = _weapon_pickup_prompt(nearby_weapon)
 		elif is_instance_valid(nearby_exit_portal):
-			_prompt_label.text = "咬牙 / Space：进入神秘的房间" if nearby_exit_portal == elite_portal else "咬牙 / Space：%s" % nearby_exit_portal.destination_label
+			_prompt_label.text = "【咬牙】进入神秘的房间" if nearby_exit_portal == elite_portal else "【咬牙】%s" % nearby_exit_portal.destination_label
 		else:
 			_prompt_label.text = "全部波次完成；传送门已经开启"
 	else:
@@ -1467,7 +1504,19 @@ func _update_interaction_prompt() -> void:
 		elif _wave_transitioning:
 			_prompt_label.text = "第%d波准备：避开地面的红色标记" % _pending_wave_number
 		else:
-			_prompt_label.text = "第%d/%d波 · WASD/轮盘移动 · Q/E使用技能" % [_current_wave, _total_waves]
+			_prompt_label.text = "第%d/%d波 · 使用轮盘移动 · 【左看】【右看】释放技能" % [_current_wave, _total_waves]
+
+
+func _weapon_pickup_prompt(pickup: WeaponPickup) -> String:
+	return "【咬牙】切换为%s\n%s" % [
+		WeaponCatalog.display_label(pickup.weapon),
+		String(pickup.weapon.get("description", "拥有独特攻击方式的法杖。")),
+	]
+
+
+func _deepest_room_text() -> String:
+	var highest := GameState.get_highest_room()
+	return "远征纪念碑：当前存档最深抵达第%d房。" % highest if highest > 0 else "远征纪念碑：尚未进入过战斗房间。"
 
 
 func _enter_hub(message: String = "已返回初始房间。") -> void:
@@ -1495,8 +1544,9 @@ func _enter_hub(message: String = "已返回初始房间。") -> void:
 	_reset_combat_state()
 	_equip_weapon(WeaponCatalog.initial_weapon(), false)
 	player.room_bounds = room_rect
-	player.global_position = Vector2(room_rect.position.x + 170.0, room_rect.get_center().y + 70.0)
+	player.global_position = room_visual.hub_player_spawn_position()
 	player.restore_full_health()
+	joystick.reset_position()
 	_spawn_portal(room_visual.hub_portal_position(), "进入战斗")
 	_show_message(message, 3.0)
 	_refresh_room_visual()
@@ -1516,6 +1566,7 @@ func _enter_combat_room(number: int, elite_challenge: bool = false, return_room_
 	_clear_spawn_markers()
 	room_mode = RoomMode.COMBAT
 	room_number = number
+	GameState.record_room_reached(room_number)
 	room_cleared = false
 	_elite_challenge_active = elite_challenge
 	_elite_challenge_return_room = return_room_number if return_room_number > 0 else number + 1
@@ -1534,9 +1585,10 @@ func _enter_combat_room(number: int, elite_challenge: bool = false, return_room_
 	_update_force_button_text()
 	player.room_bounds = room_rect
 	player.global_position = _combat_player_spawn()
+	joystick.reset_position()
 	_refresh_skills_for_new_room()
 	_refresh_familiars_for_new_room()
-	_move_companion_to_new_room()
+	_clear_skill_companion()
 	if _room_has_chest:
 		_spawn_chest()
 	_spawn_wave_immediately(1)
@@ -1553,7 +1605,7 @@ func _enter_combat_room(number: int, elite_challenge: bool = false, return_room_
 
 func _spawn_enemy(index: int, count: int, is_elite: bool = false, spawn_position: Vector2 = Vector2.INF, type_index: int = -1) -> void:
 	var selected_type_index := index if type_index < 0 else type_index
-	# 精英怪沿用当前房间已经解锁的怪物种类，而不是永远强制生成血怪。
+	# 精英怪沿用当前房间的怪物组合，而不是永远强制生成血怪。
 	var enemy_scene := _normal_enemy_scene_for_room(room_number, selected_type_index)
 	var enemy := enemy_scene.instantiate() as GrayboxEnemy
 	if enemy is DarkMageEnemy:
@@ -1562,6 +1614,10 @@ func _spawn_enemy(index: int, count: int, is_elite: bool = false, spawn_position
 		enemy.name = "%sSkeletonArcher_W%d_%d" % ["Elite" if is_elite else "", _current_wave, index]
 	elif enemy is MagmaEnemy:
 		enemy.name = "%sMagmaMonster_W%d_%d" % ["Elite" if is_elite else "", _current_wave, index]
+	elif enemy is PoisonerEnemy:
+		enemy.name = "%sPoisoner_W%d_%d" % ["Elite" if is_elite else "", _current_wave, index]
+	elif enemy is DarkTurretEnemy:
+		enemy.name = "%sDarkTurret_W%d_%d" % ["Elite" if is_elite else "", _current_wave, index]
 	else:
 		enemy.name = "%sBloodMonster_W%d_%d" % ["Elite" if is_elite else "", _current_wave, index]
 	add_child(enemy)
@@ -1582,13 +1638,13 @@ func _spawn_enemy(index: int, count: int, is_elite: bool = false, spawn_position
 
 
 func _normal_enemy_scene_for_room(number: int, index: int) -> PackedScene:
-	var available: Array[PackedScene] = [ENEMY_SCENE]
+	var available: Array[PackedScene] = [ENEMY_SCENE, SKELETON_ARCHER_ENEMY_SCENE]
 	if number >= 2:
-		available.append(DARK_MAGE_ENEMY_SCENE)
-	if number >= 3:
-		available.append(SKELETON_ARCHER_ENEMY_SCENE)
-	if number >= 4:
 		available.append(MAGMA_ENEMY_SCENE)
+		available.append(POISONER_ENEMY_SCENE)
+	if number >= 3:
+		available.append(DARK_MAGE_ENEMY_SCENE)
+		available.append(DARK_TURRET_ENEMY_SCENE)
 	return available[index % available.size()]
 
 
@@ -1661,7 +1717,7 @@ func _build_wave_spawns(wave_number: int) -> Array[Dictionary]:
 		})
 	if not _elite_challenge_active and wave_number == _total_waves and _room_has_elite:
 		var elite_position := _random_clear_position(72.0, 300.0, reserved_positions)
-		var elite_type_count := clampi(room_number, 1, 4)
+		var elite_type_count := clampi(room_number * 2, 2, 6)
 		var elite_type_index := _room_rng.randi_range(0, elite_type_count - 1)
 		result.append({"position": elite_position, "elite": true, "type_index": elite_type_index})
 	return result
@@ -1782,7 +1838,7 @@ func _complete_combat_room() -> void:
 		_force_next_elite_portal = false
 		_update_force_button_text()
 		if has_elite_route:
-			_spawn_portal(room_rect.get_center() + Vector2(-112.0, 0.0), "进入正常关卡")
+			_spawn_portal(room_rect.get_center() + Vector2(-112.0, 0.0), "进入下一关")
 			_spawn_elite_portal(room_rect.get_center() + Vector2(112.0, 0.0), "神秘的房间")
 			_show_message("全部%d波敌人已消灭！出现了一个灰黑色的神秘传送门。" % _total_waves, 3.0)
 		else:
@@ -1873,22 +1929,21 @@ func _apply_accessibility_settings() -> void:
 		return
 	var scale := float(GameState.get_setting(&"joystick_scale", 1.0))
 	var diameter := 180.0 * scale
-	var margin := 24.0
-	joystick.custom_minimum_size = Vector2(diameter, diameter)
 	joystick.deadzone = float(GameState.get_setting(&"joystick_deadzone", 0.12))
 	var handedness := String(GameState.get_setting(&"handedness", "left"))
-	if handedness == "right":
-		joystick.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		_set_offsets(joystick, -margin - diameter, -30.0 - diameter, -margin, -30.0)
+	joystick.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	joystick.configure_layout(handedness, diameter)
+	var input_mode := String(GameState.get_setting(&"input_mode", "two_hands"))
+	if input_mode == "headset":
+		_layout_headset_action_buttons()
+	elif handedness == "right":
 		_layout_action_buttons(Control.PRESET_BOTTOM_LEFT, [14.0, 188.0, 362.0])
 	else:
-		joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-		_set_offsets(joystick, margin, -30.0 - diameter, margin + diameter, -30.0)
 		_layout_action_buttons(Control.PRESET_BOTTOM_RIGHT, [-526.0, -352.0, -178.0])
-	var show_buttons := bool(GameState.get_setting(&"show_test_buttons", true))
-	_left_button.visible = show_buttons
-	_right_button.visible = show_buttons
-	_clench_button.visible = show_buttons
+	# 三个按钮同时是动作状态提示与无耳机时的触屏入口，因此始终显示。
+	_left_button.visible = true
+	_right_button.visible = true
+	_clench_button.visible = true
 
 
 func _layout_action_buttons(anchor_preset: Control.LayoutPreset, left_offsets: Array) -> void:
@@ -1896,16 +1951,31 @@ func _layout_action_buttons(anchor_preset: Control.LayoutPreset, left_offsets: A
 	for index in range(buttons.size()):
 		buttons[index].set_anchors_preset(anchor_preset)
 		var left := float(left_offsets[index])
-		_set_offsets(buttons[index], left, -126.0, left + 164.0, -22.0)
+		_set_offsets(buttons[index], left, -140.0, left + 164.0, -22.0)
 
 
-func _on_bci_classification_received(action_name: String, _class_id: int, confidence: float, _capture_start: int, _capture_end: int, _result_msec: int, _event_id: String, _source: String) -> void:
-	_bci_result_text = "识别成功：%s（%d%%）" % [_bci_action_display_name(action_name), int(round(confidence * 100.0))]
+func _layout_headset_action_buttons() -> void:
+	# 耳机模式下两个技能状态分别贴近屏幕左右侧，便于建立“左看/右看”映射；
+	# 咬牙交互仍放在底部中央，鼠标或触摸测试也能直接使用。
+	_left_button.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	_set_offsets(_left_button, 14.0, -59.0, 178.0, 59.0)
+	_right_button.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_set_offsets(_right_button, -178.0, -59.0, -14.0, 59.0)
+	_clench_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_set_offsets(_clench_button, -82.0, -140.0, 82.0, -22.0)
+
+
+func _on_bci_classification_received(action_name: String, _class_id: int, _confidence: float, _capture_start: int, _capture_end: int, _result_msec: int, _event_id: String, _source: String) -> void:
+	# 当前 inputds 游戏总线只传最终动作，插件中的 confidence=1.0 是占位值，
+	# 并非模型的真实置信度，因此这里不显示会产生误导的百分比。
+	_bci_result_text = "识别到  %s" % _bci_action_display_name(action_name)
+	_bci_result_color = _bci_action_color(action_name)
 	_bci_result_until_msec = Time.get_ticks_msec() + 650
 
 
 func _on_bci_classification_rejected(_action_name: String, _confidence: float, reason: String) -> void:
 	_bci_result_text = "本次输入未触发：%s" % reason
+	_bci_result_color = Color("#ffb3a7")
 	_bci_result_until_msec = Time.get_ticks_msec() + 900
 
 
@@ -1914,7 +1984,7 @@ func _update_bci_status() -> void:
 		return
 	if Time.get_ticks_msec() < _bci_result_until_msec:
 		_bci_status_label.text = _bci_result_text
-		_bci_status_label.add_theme_color_override("font_color", Color("#a6f7c8") if _bci_result_text.begins_with("识别成功") else Color("#ffb3a7"))
+		_bci_status_label.add_theme_color_override("font_color", _bci_result_color)
 		return
 	_bci_status_label.text = ""
 
@@ -1925,6 +1995,14 @@ func _bci_action_display_name(action_name: String) -> String:
 		"look_right": return "右看"
 		"clench": return "咬牙"
 	return "静息"
+
+
+func _bci_action_color(action_name: String) -> Color:
+	match action_name:
+		"look_left": return Color("#63dfff")
+		"look_right": return Color("#dd72ff")
+		"clench": return Color("#ffc45c")
+	return Color("#8deeff")
 
 
 func _apply_persistent_stats(restore_health: bool) -> void:
@@ -2123,6 +2201,14 @@ func _skill_terminal_position() -> Vector2:
 	return room_visual.skill_terminal_position() if is_instance_valid(room_visual) else room_rect.get_center() + Vector2(135.0, -40.0)
 
 
+func _monument_position() -> Vector2:
+	return room_visual.monument_position() if is_instance_valid(room_visual) else room_rect.get_center() + Vector2(-250.0, -155.0)
+
+
+func _guide_sign_position() -> Vector2:
+	return room_visual.guide_sign_position() if is_instance_valid(room_visual) else room_rect.get_center() + Vector2(-250.0, 165.0)
+
+
 func _right_door_position() -> Vector2:
 	if is_instance_valid(portal):
 		return portal.global_position
@@ -2152,22 +2238,23 @@ func _update_hud() -> void:
 		return
 	_health_bar.max_value = maxf(1.0, player.max_health)
 	_health_bar.value = clampf(player.health, 0.0, player.max_health)
-	_health_label.text = "%d / %d" % [roundi(player.health), roundi(player.max_health)]
+	var displayed_health := 0 if player.health <= 0.0 else maxi(1, roundi(player.health))
+	_health_label.text = "%d / %d" % [displayed_health, roundi(player.max_health)]
 	_temporary_health_label.text = "临时 +%d" % roundi(player.temporary_health) if player.temporary_health > 0.0 else ""
 	if room_mode == RoomMode.HUB:
-		_room_label.text = "初始房间"
+		_room_sign.set_text("初始房间")
 	elif _elite_challenge_active and room_cleared:
-		_room_label.text = "精英试炼 %d · 已完成" % room_number
+		_room_sign.set_text("精英试炼 %d · 已完成" % room_number)
 	elif _elite_challenge_active and _wave_transitioning:
-		_room_label.text = "精英试炼 %d · 第%d/%d波准备" % [room_number, _pending_wave_number, _total_waves]
+		_room_sign.set_text("精英试炼 %d · 第%d/%d波准备" % [room_number, _pending_wave_number, _total_waves])
 	elif _elite_challenge_active:
-		_room_label.text = "精英试炼 %d · 第%d/%d波" % [room_number, _current_wave, _total_waves]
+		_room_sign.set_text("精英试炼 %d · 第%d/%d波" % [room_number, _current_wave, _total_waves])
 	elif room_cleared:
-		_room_label.text = "战斗房间 %d · 已完成" % room_number
+		_room_sign.set_text("战斗房间 %d · 已完成" % room_number)
 	elif _wave_transitioning:
-		_room_label.text = "战斗房间 %d · 第%d/%d波准备" % [room_number, _pending_wave_number, _total_waves]
+		_room_sign.set_text("战斗房间 %d · 第%d/%d波准备" % [room_number, _pending_wave_number, _total_waves])
 	else:
-		_room_label.text = "战斗房间 %d · 第%d/%d波" % [room_number, _current_wave, _total_waves]
+		_room_sign.set_text("战斗房间 %d · 第%d/%d波" % [room_number, _current_wave, _total_waves])
 	for currency_id in [&"silver", &"gold", &"diamond"]:
 		var value_label := _currency_value_labels.get(currency_id) as Label
 		if is_instance_valid(value_label):
@@ -2184,9 +2271,9 @@ func _update_hud() -> void:
 		_weapon_icon.modulate = Color.WHITE
 	var left_skill := GameState.get_equipped_skill(&"left")
 	var right_skill := GameState.get_equipped_skill(&"right")
-	_left_button.set_display_text("左看 / Q\n%s%s" % [GameState.skill_display_name(left_skill), _skill_status_text(left_skill)])
-	_right_button.set_display_text("右看 / E\n%s%s" % [GameState.skill_display_name(right_skill), _skill_status_text(right_skill)])
-	_clench_button.set_display_text("咬牙 / Space\n交互")
+	_left_button.set_display_text("【左看】%s\n%s" % [GameState.skill_display_name(left_skill), _skill_status_text(left_skill)])
+	_right_button.set_display_text("【右看】%s\n%s" % [GameState.skill_display_name(right_skill), _skill_status_text(right_skill)])
+	_clench_button.set_display_text("【咬牙】\n交互")
 	var left_state := _skill_visual_state(left_skill)
 	var right_state := _skill_visual_state(right_skill)
 	_left_button.set_visual_state(float(left_state.get("remaining", 0.0)), float(left_state.get("total", 0.0)), bool(left_state.get("active", false)))
@@ -2211,26 +2298,26 @@ func _make_weapon_display_texture(texture_path: String) -> Texture2D:
 func _skill_status_text(skill_id: StringName) -> String:
 	match skill_id:
 		&"skill_1":
-			return "  %.1fs" % _skill_one_cooldown if _skill_one_cooldown > 0.0 else ""
+			return "冷却 %.1f秒" % _skill_one_cooldown if _skill_one_cooldown > 0.0 else "冷却完毕"
 		&"skill_3":
 			if _skill_three_active > 0.0:
-				return "  狂暴%.1fs" % _skill_three_active
-			return "  %.1fs" % _skill_three_cooldown if _skill_three_cooldown > 0.0 else ""
+				return "持续 %.1f秒" % _skill_three_active
+			return "冷却 %.1f秒" % _skill_three_cooldown if _skill_three_cooldown > 0.0 else "冷却完毕"
 		&"skill_bloodlust":
 			if _bloodlust_active > 0.0:
-				return "  嗜血%.1fs" % _bloodlust_active
-			return "  %.1fs" % _bloodlust_cooldown if _bloodlust_cooldown > 0.0 else ""
+				return "持续 %.1f秒" % _bloodlust_active
+			return "冷却 %.1f秒" % _bloodlust_cooldown if _bloodlust_cooldown > 0.0 else "冷却完毕"
 		&"skill_companion":
 			if is_instance_valid(skill_companion):
-				return "  在场%.0f血" % skill_companion.health
-			return "  %.1fs" % _companion_cooldown if _companion_cooldown > 0.0 else ""
+				return "仆从在场 · %.0f血" % skill_companion.health
+			return "冷却 %.1f秒" % _companion_cooldown if _companion_cooldown > 0.0 else "冷却完毕"
 		&"skill_teleport":
-			return "  %.1fs" % _teleport_cooldown if _teleport_cooldown > 0.0 else ""
+			return "冷却 %.1f秒" % _teleport_cooldown if _teleport_cooldown > 0.0 else "冷却完毕"
 		&"skill_harden":
 			if _harden_active > 0.0:
-				return "  硬化%.1fs" % _harden_active
-			return "  %.1fs" % _harden_cooldown if _harden_cooldown > 0.0 else ""
-	return ""
+				return "持续 %.1f秒" % _harden_active
+			return "冷却 %.1f秒" % _harden_cooldown if _harden_cooldown > 0.0 else "冷却完毕"
+	return "未配置"
 
 
 func _skill_visual_state(skill_id: StringName) -> Dictionary:
@@ -2264,6 +2351,8 @@ func _clear_message_later(token: int, duration: float) -> void:
 
 
 func _show_pause_menu() -> void:
+	if is_instance_valid(_introduction_menu) and _introduction_menu.visible:
+		return
 	if is_instance_valid(_workbench_menu) and _workbench_menu.visible:
 		_workbench_menu.close_menu()
 	if is_instance_valid(_skill_terminal_menu) and _skill_terminal_menu.visible:
@@ -2275,6 +2364,8 @@ func _show_pause_menu() -> void:
 
 
 func _toggle_pause_menu() -> void:
+	if is_instance_valid(_introduction_menu) and _introduction_menu.visible:
+		return
 	if is_instance_valid(_accessibility_menu) and _accessibility_menu.visible:
 		_accessibility_menu.close_menu()
 		return
@@ -2307,6 +2398,34 @@ func _on_accessibility_menu_closed() -> void:
 		get_tree().paused = true
 		_release_ui_focus()
 		_set_pause_nav_index(_pause_nav_index)
+
+
+func _show_first_run_introduction() -> void:
+	if not is_instance_valid(_introduction_menu):
+		return
+	get_tree().paused = true
+	player.movement_input = Vector2.ZERO
+	_introduction_menu.open_first_run()
+
+
+func _show_game_guide() -> void:
+	if not is_instance_valid(_introduction_menu):
+		return
+	get_tree().paused = true
+	player.movement_input = Vector2.ZERO
+	_introduction_menu.open_guide()
+
+
+func _on_introduction_completed(handedness: String, input_mode: String, difficulty: String) -> void:
+	GameState.complete_onboarding(handedness, input_mode, difficulty)
+	get_tree().paused = false
+	_apply_persistent_stats(true)
+	_show_message("引导设置已保存。准备好后，靠近传送门并【咬牙】开始冒险。", 4.0)
+
+
+func _on_introduction_closed() -> void:
+	get_tree().paused = is_instance_valid(_pause_overlay) and _pause_overlay.visible
+	_show_message("已关闭《冒险指南》。", 1.5)
 
 
 func _release_ui_focus() -> void:

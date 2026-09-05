@@ -11,17 +11,14 @@ func _run_checks() -> void:
 	root.add_child(main)
 	await process_frame
 
-	if main._normal_enemy_scene_for_room(1, 1) != main.ENEMY_SCENE:
-		_fail("第1房不应该提前出现新怪物。")
+	if main._normal_enemy_scene_for_room(1, 0) != main.ENEMY_SCENE or main._normal_enemy_scene_for_room(1, 1) != main.SKELETON_ARCHER_ENEMY_SCENE:
+		_fail("第1房没有按血怪、弓箭手组合生成。")
 		return
-	if main._normal_enemy_scene_for_room(2, 1) != main.DARK_MAGE_ENEMY_SCENE:
-		_fail("第2房没有加入黑暗魔法师。")
+	if main._normal_enemy_scene_for_room(2, 2) != main.MAGMA_ENEMY_SCENE or main._normal_enemy_scene_for_room(2, 3) != main.POISONER_ENEMY_SCENE:
+		_fail("第2房没有在第1房组合后累计加入岩浆怪、毒师。")
 		return
-	if main._normal_enemy_scene_for_room(3, 2) != main.SKELETON_ARCHER_ENEMY_SCENE:
-		_fail("第3房没有加入骷髅弓箭手。")
-		return
-	if main._normal_enemy_scene_for_room(4, 3) != main.MAGMA_ENEMY_SCENE:
-		_fail("第4房没有加入岩浆怪。")
+	if main._normal_enemy_scene_for_room(3, 4) != main.DARK_MAGE_ENEMY_SCENE or main._normal_enemy_scene_for_room(3, 5) != main.DARK_TURRET_ENEMY_SCENE:
+		_fail("第3房没有继续累计加入黑暗魔法师、黑暗炮台。")
 		return
 
 	main._force_next_elite = false
@@ -30,11 +27,12 @@ func _run_checks() -> void:
 		_fail("第4房普通怪数量不足，无法组成四怪教学组合。")
 		return
 	var blood_monster := main.enemies[0] as GrayboxEnemy
-	var dark_mage := main.enemies[1] as DarkMageEnemy
-	var archer := main.enemies[2] as SkeletonArcherEnemy
-	var magma := main.enemies[3] as MagmaEnemy
+	var archer := main.enemies[1] as SkeletonArcherEnemy
+	var magma := main.enemies[2] as MagmaEnemy
+	main._spawn_enemy(4, 6, false, main.room_rect.get_center() + Vector2(200.0, 120.0), 4)
+	var dark_mage := main.enemies[-1] as DarkMageEnemy
 	if blood_monster == null or dark_mage == null or archer == null or magma == null:
-		_fail("第4房没有按血怪、黑暗魔法师、弓箭手、岩浆怪顺序生成。")
+		_fail("第4房混合怪物池无法创建四种基础测试怪物。")
 		return
 	for enemy in [blood_monster, dark_mage, archer, magma]:
 		var collision := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
@@ -157,7 +155,8 @@ func _run_checks() -> void:
 			found_slam_effect = effect_sprite != null and effect_sprite.animation == &"slam" and effect_sprite.is_playing()
 			if found_slam_effect:
 				var slam_frame := effect_sprite.sprite_frames.get_frame_texture(&"slam", 2) as AtlasTexture
-				slam_crop_is_complete = slam_frame != null and slam_frame.region.position.y < 724.0 and slam_frame.region.end.y >= 1086.0
+				# 新版攻击图集已由用户重新对齐为规则4列×3行，完整圆环位于第三行单格内。
+				slam_crop_is_complete = slam_frame != null and is_equal_approx(slam_frame.region.position.y, 724.0) and is_equal_approx(slam_frame.region.end.y, 1086.0)
 	if not found_slam_effect:
 		_fail("岩浆怪砸地时没有生成动画冲击圈。")
 		return

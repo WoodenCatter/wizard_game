@@ -1,0 +1,110 @@
+[gd_scene format=3 uid="uid://ck6b0ujihq1s6"]
+
+[ext_resource type="Texture2D" uid="uid://b23ilg6elvbbo" path="res://assets/effects/weapons/meteor_effects_sheet.png" id="1_ubhc3"]
+[ext_resource type="Script" path="res://scripts/effects/meteor_marker.gd" id="2_script"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_om7ur"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(0, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ektdy"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(256, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rruof"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(512, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5al8p"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(768, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_myd6w"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(1024, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_24biy"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(1280, 0, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nr8eu"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(0, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_daglx"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(256, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a2pnk"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(512, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_q0t2b"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(768, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f6qmg"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(1024, 512, 256, 512)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y1xgr"]
+atlas = ExtResource("1_ubhc3")
+region = Rect2(1280, 512, 256, 512)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_wp5od"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_om7ur")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ektdy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rruof")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5al8p")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_myd6w")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_24biy")
+}],
+"loop": 0,
+"name": &"fall",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nr8eu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_daglx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_a2pnk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_q0t2b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f6qmg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y1xgr")
+}],
+"loop": 0,
+"name": &"impact",
+"speed": 12.0
+}]
+
+[node name="MeteorMarker" type="Node2D" unique_id=1700926721]
+script = ExtResource("2_script")
+
+[node name="VisualRoot" type="Node2D" parent="." unique_id=719055839]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="VisualRoot" unique_id=1788306761]
+sprite_frames = SubResource("SpriteFrames_wp5od")
+animation = &"fall"

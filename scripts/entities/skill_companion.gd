@@ -6,9 +6,9 @@ signal died
 const ATTACK_INTERVAL := 1.45
 const ATTACK_DISTANCE := 48.0
 const RETREAT_DURATION := 0.48
-const VISUAL_TEXTURE := preload("res://assets/characters/companion/knight_companion_sheet.png")
-const SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
-const UI_FONT := preload("res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf")
+const UI_FONT := preload("res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf")
+const ANIMATION_VALIDATOR := preload("res://scripts/utils/authored_animation_validator.gd")
+const REQUIRED_VISUAL_ANIMATIONS: Array[StringName] = [&"idle", &"walk", &"attack", &"death"]
 
 var target_player: GrayboxPlayer
 var room_environment: GrayboxRoomVisual
@@ -28,6 +28,7 @@ var _navigation_goal := Vector2(INF, INF)
 var _sprite: AnimatedSprite2D
 var _visual_animation := &""
 var _visual_lock_timer := 0.0
+var _authored_visual_valid := false
 
 
 func _ready() -> void:
@@ -35,13 +36,8 @@ func _ready() -> void:
 	z_index = 2
 	add_to_group("skill_companions")
 	_sprite = get_node_or_null("VisualRoot/AnimatedSprite2D") as AnimatedSprite2D
-	if is_instance_valid(_sprite):
-		_sprite.sprite_frames = SHEET_BUILDER.build_from_rows(VISUAL_TEXTURE, [
-			{"name": &"idle", "speed": 5.0, "loop": true},
-			{"name": &"walk", "speed": 8.0, "loop": true},
-			{"name": &"attack", "speed": 9.0, "loop": false},
-			{"name": &"death", "speed": 6.0, "loop": false},
-		])
+	_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "骑士仆从")
+	if _authored_visual_valid:
 		_play_visual_animation(&"idle", true)
 	queue_redraw()
 
@@ -185,7 +181,7 @@ func _safe_near_player_position() -> Vector2:
 
 
 func _play_visual_animation(animation_name: StringName, force: bool = false) -> void:
-	if not is_instance_valid(_sprite) or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(animation_name):
+	if not _authored_visual_valid or not is_instance_valid(_sprite) or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(animation_name):
 		return
 	if force or _visual_animation != animation_name:
 		_visual_animation = animation_name
@@ -193,7 +189,7 @@ func _play_visual_animation(animation_name: StringName, force: bool = false) -> 
 
 
 func _animation_duration(animation_name: StringName) -> float:
-	if not is_instance_valid(_sprite) or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(animation_name):
+	if not _authored_visual_valid or not is_instance_valid(_sprite) or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(animation_name):
 		return 0.0
 	var frame_count := _sprite.sprite_frames.get_frame_count(animation_name)
 	var speed := _sprite.sprite_frames.get_animation_speed(animation_name)
@@ -201,7 +197,7 @@ func _animation_duration(animation_name: StringName) -> float:
 
 
 func _has_external_visual() -> bool:
-	return is_instance_valid(_sprite) and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(&"idle")
+	return _authored_visual_valid and is_instance_valid(_sprite) and _sprite.visible
 
 
 func _update_external_sprite_feedback() -> void:

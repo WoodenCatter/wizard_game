@@ -3,8 +3,9 @@ extends Node2D
 
 enum Kind { ORB, ARROW }
 
-const EFFECT_TEXTURE := preload("res://assets/effects/enemy/enemy_attack_effects_sheet.png")
-const SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
+const COLLISION_HIT_TEST := preload("res://scripts/utils/collision_shape_hit_test.gd")
+const ANIMATION_VALIDATOR := preload("res://scripts/utils/authored_animation_validator.gd")
+const REQUIRED_VISUAL_ANIMATIONS: Array[StringName] = [&"orb", &"arrow"]
 
 var kind := Kind.ORB
 var direction := Vector2.RIGHT
@@ -18,6 +19,7 @@ var projectile_color := Color("#b57aff")
 var radius := 9.0
 var _travelled := 0.0
 var _previous_position := Vector2.ZERO
+var _authored_visual_valid := false
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 
@@ -26,11 +28,7 @@ func _ready() -> void:
 	z_index = 4
 	add_to_group("combat_effects")
 	add_to_group("enemy_projectiles")
-	_sprite.sprite_frames = SHEET_BUILDER.build_from_rows(EFFECT_TEXTURE, [
-		{"name": &"orb", "speed": 10.0, "loop": true},
-		{"name": &"arrow", "speed": 10.0, "loop": true},
-		{"name": &"slam", "speed": 10.0, "loop": false},
-	])
+	_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "敌人飞行物")
 	_previous_position = global_position
 	_apply_projectile_visual()
 	queue_redraw()
@@ -66,7 +64,7 @@ func configure(
 
 
 func _apply_projectile_visual() -> void:
-	if not is_instance_valid(_sprite) or _sprite.sprite_frames == null:
+	if not _authored_visual_valid:
 		return
 	if kind == Kind.ARROW:
 		_sprite.scale = Vector2.ONE * 0.13
@@ -87,9 +85,9 @@ func _physics_process(delta: float) -> void:
 		if bool(wall_hit.get("hit", false)):
 			segment_end = Vector2(wall_hit.position)
 	if is_instance_valid(target):
-		var closest := Geometry2D.get_closest_point_to_segment(target.global_position, segment_start, segment_end)
-		if closest.distance_to(target.global_position) <= radius + 20.0:
-			global_position = closest
+		var target_hit := COLLISION_HIT_TEST.intersect_node_segment(target, segment_start, segment_end, radius)
+		if bool(target_hit.get("hit", false)):
+			global_position = Vector2(target_hit.get("point", segment_end))
 			target.take_damage(damage)
 			queue_free()
 			return
@@ -123,7 +121,7 @@ func _distance_to_first_wall(trace_limit: float) -> float:
 
 
 func _draw() -> void:
-	if is_instance_valid(_sprite) and _sprite.sprite_frames != null:
+	if _authored_visual_valid:
 		return
 	if kind == Kind.ARROW:
 		draw_line(Vector2(-22.0, 0.0), Vector2(10.0, 0.0), Color("#d8b47a"), 4.0, true)

@@ -1,23 +1,161 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://cuhaim4nhqeie"]
 
-[ext_resource type="Script" path="res://scripts/entities/magma_enemy.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bm5f7qxiur2e" path="res://scripts/entities/magma_enemy.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://p56gj3owtuei" path="res://assets/enemies/animated/magma_monster_sheet.png" id="2_75w6r"]
 
 [sub_resource type="CircleShape2D" id="CircleShape_magma"]
-radius = 20.0
+radius = 19.0
 
-[node name="MagmaEnemy" type="CharacterBody2D"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_17mde"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(0, 620, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wj62r"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(317, 620, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0f0k4"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(634, 620, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t7dd0"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(951, 620, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yltg3"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(0, 930, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r2xj2"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(317, 930, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wxi2y"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(634, 930, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8iv4u"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(951, 930, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_776c8"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(0, 0, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yvx7j"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(317, 0, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6htjn"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(634, 0, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_17hb1"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(951, 0, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kkgh6"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(0, 310, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bttbt"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(317, 310, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f1y7t"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(634, 310, 317, 310)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7ejry"]
+atlas = ExtResource("2_75w6r")
+region = Rect2(951, 310, 317, 310)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_xxhan"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_17mde")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wj62r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0f0k4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t7dd0")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yltg3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r2xj2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wxi2y")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8iv4u")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 7.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_776c8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yvx7j")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6htjn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_17hb1")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kkgh6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bttbt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f1y7t")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7ejry")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 8.0
+}]
+
+[node name="MagmaEnemy" type="CharacterBody2D" unique_id=326606660]
 z_index = 2
 collision_layer = 2
 collision_mask = 5
 script = ExtResource("1_script")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, 6)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=495355414]
+position = Vector2(1, -15)
 shape = SubResource("CircleShape_magma")
 
-[node name="VisualRoot" type="Node2D" parent="."]
+[node name="VisualRoot" type="Node2D" parent="." unique_id=1015650134]
 position = Vector2(0, -25)
 scale = Vector2(0.2, 0.2)
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="VisualRoot"]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="VisualRoot" unique_id=1341385340]
 texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_xxhan")
+animation = &"death"

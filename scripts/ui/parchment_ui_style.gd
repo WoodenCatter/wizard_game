@@ -2,7 +2,7 @@ class_name ParchmentUIStyle
 extends RefCounted
 
 const MENU_PANEL_TEXTURE := preload("res://assets/ui/parchment_menu_panel_dark.png")
-const MENU_FONT := preload("res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf")
+const MENU_FONT := preload("res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf")
 
 const TEXT_COLOR := Color("#f1dfb9")
 const TITLE_COLOR := Color("#ffd577")

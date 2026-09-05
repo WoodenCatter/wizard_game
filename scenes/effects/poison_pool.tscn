@@ -1,0 +1,66 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/poison_pool.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/effects/enemy/poison_pool_sheet.png" id="2_texture"]
+
+[sub_resource type="AtlasTexture" id="Frame0"]
+atlas = ExtResource("2_texture")
+region = Rect2(0, 0, 362, 724)
+
+[sub_resource type="AtlasTexture" id="Frame1"]
+atlas = ExtResource("2_texture")
+region = Rect2(362, 0, 362, 724)
+
+[sub_resource type="AtlasTexture" id="Frame2"]
+atlas = ExtResource("2_texture")
+region = Rect2(724, 0, 362, 724)
+
+[sub_resource type="AtlasTexture" id="Frame3"]
+atlas = ExtResource("2_texture")
+region = Rect2(1086, 0, 362, 724)
+
+[sub_resource type="AtlasTexture" id="Frame4"]
+atlas = ExtResource("2_texture")
+region = Rect2(1448, 0, 362, 724)
+
+[sub_resource type="AtlasTexture" id="Frame5"]
+atlas = ExtResource("2_texture")
+region = Rect2(1810, 0, 362, 724)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_poison"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Frame0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame5")
+}],
+"loop": true,
+"name": &"active",
+"speed": 8.0
+}]
+
+[node name="PoisonPool" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="VisualRoot"]
+texture_filter = 1
+position = Vector2(0, -26)
+scale = Vector2(0.36, 0.36)
+sprite_frames = SubResource("SpriteFrames_poison")
+animation = &"active"

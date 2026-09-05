@@ -12,7 +12,7 @@ const HOST_RETRY_INTERVAL := 1.0
 const VALID_ACTIONS := ["look_left", "look_right", "clench", "rest"]
 const CLASS_IDS := {"rest": 0, "clench": 1, "look_left": 2, "look_right": 3}
 
-var feedback_text := "触摸与键盘测试可用"
+var feedback_text := "屏幕测试按钮可用"
 var host_available := false
 
 var _host_plugin: Object
@@ -83,9 +83,8 @@ func submit_external_classification(payload: Dictionary) -> bool:
 	if action_name not in VALID_ACTIONS:
 		_reject(action_name, confidence, "宿主提交了未知动作名")
 		return false
-	if confidence < float(GameState.get_setting(&"min_confidence", 0.60)):
-		_reject(action_name, confidence, "置信度低于阈值")
-		return false
+	# 输入法宿主已经完成采集、分类与置信度筛选。游戏端只消费宿主最终确认的
+	# 语义动作，避免两套阈值导致同一次有效动作在这里被二次丢弃。
 	if action_name == "rest":
 		_set_feedback("未识别到动作", "rest")
 		return true
@@ -120,7 +119,7 @@ func request_exit_to_host() -> bool:
 
 
 func get_input_source_summary() -> String:
-	return "输入法脑电接口已连接" if host_available else "触摸与键盘测试"
+	return "输入法脑电接口已连接" if host_available else "屏幕测试输入"
 
 
 func _on_host_classification_received(payload_json: String) -> void:
@@ -132,7 +131,9 @@ func _accept_classification(action_name: String, confidence: float, capture_star
 	var final_class_id := int(CLASS_IDS.get(action_name, -1)) if class_id < 0 else class_id
 	classification_received.emit(action_name, final_class_id, confidence, capture_start, capture_end, final_result_msec, event_id, source)
 	InputRouter.submit_classified_action(action_name, source, capture_end, confidence)
-	_set_feedback("识别：%s（%d%%）" % [_action_display_name(action_name), int(round(confidence * 100.0))], "accepted")
+	# 当前 inputds 宿主只把最终语义动作交给游戏，confidence=1.0 是兼容字段，
+	# 不是模型的真实置信度，避免在调试反馈中显示虚假的100%。
+	_set_feedback("识别到  %s" % _action_display_name(action_name), "accepted")
 
 
 func _reject(action_name: String, confidence: float, reason: String) -> void:

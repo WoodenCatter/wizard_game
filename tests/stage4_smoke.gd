@@ -21,15 +21,14 @@ func _run_checks() -> void:
 		_fail("测试按键没有立即转发左看动作。")
 		return
 
-	state.set_setting(&"min_confidence", 0.70)
 	var before_external := _received_actions.size()
-	if bridge.submit_external_classification({"action": "clench", "confidence": 0.69, "event_id": "stage4-low"}):
-		_fail("低于置信度门槛的动作没有被拒绝。")
+	if not bridge.submit_external_classification({"action": "clench", "confidence": 0.20, "event_id": "stage4-host-approved"}):
+		_fail("游戏端错误地用第二套置信度门槛拒绝了宿主已确认的动作。")
 		return
 	if not bridge.submit_external_classification({"action": "clench", "class_id": 1, "confidence": 0.91, "event_id": "stage4-valid", "source": "inputds_test"}):
 		_fail("有效的宿主分类结果没有被接收。")
 		return
-	if _received_actions.size() != before_external + 1 or int(_received_actions[-1]) != router.ActionType.CLENCH:
+	if _received_actions.size() != before_external + 2 or int(_received_actions[-1]) != router.ActionType.CLENCH:
 		_fail("宿主动作名没有正确映射为咬牙动作。")
 		return
 	if bridge.submit_external_classification({"action": "clench", "confidence": 0.99, "event_id": "stage4-valid"}):
@@ -41,16 +40,15 @@ func _run_checks() -> void:
 
 	state.set_setting(&"handedness", "right")
 	state.set_setting(&"joystick_scale", 1.2)
-	state.set_setting(&"show_test_buttons", false)
 	var scene: PackedScene = load("res://scenes/main.tscn")
 	var main := scene.instantiate()
 	root.add_child(main)
 	await process_frame
-	if not is_equal_approx(main.joystick.anchor_left, 1.0) or not is_equal_approx(main.joystick.size.x, 216.0):
+	if main.joystick.handedness != "right" or not is_equal_approx(main.joystick.visual_diameter, 216.0) or main.joystick.preferred_center().x <= main.joystick.size.x * 0.5:
 		_fail("右手布局或 120% 轮盘大小没有应用。")
 		return
-	if main._left_button.visible or main._right_button.visible or main._clench_button.visible:
-		_fail("隐藏屏幕测试动作按钮设置没有生效。")
+	if not main._left_button.visible or not main._right_button.visible or not main._clench_button.visible:
+		_fail("屏幕动作按钮没有保持常驻显示。")
 		return
 
 	main._enter_combat_room(1)

@@ -5,6 +5,9 @@
 /text_editor_themes/
 export.cfg
 
+# Keep source-side *.import settings and *.uid files in Git. They preserve
+# authored import options and stable Godot resource identifiers.
+
 # Local cleanup archive (recoverable files not used by the current game)
 /archive/
 
@@ -24,6 +27,8 @@ export.cfg
 **/.gradle/
 **/.kotlin/
 **/build/
+**/.cxx/
+**/.externalNativeBuild/
 **/local.properties
 *.iml
 
@@ -45,9 +50,16 @@ secrets.properties
 /.vs/
 /.codex/
 /.agents/
+.classpath
+.project
+.settings/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Tool-script caches
+__pycache__/
+*.py[cod]
 
 # Logs, crash dumps and temporary files
 *.log

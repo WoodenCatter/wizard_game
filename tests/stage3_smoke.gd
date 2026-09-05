@@ -48,9 +48,13 @@ func _run_checks() -> void:
 	if elite == null:
 		_fail("最后一波中找不到强制生成的精英怪。")
 		return
-	if elite.max_health != 45.0 or elite.contact_damage != 3.0:
+	var normal_reference := load(elite.scene_file_path).instantiate() as GrayboxEnemy
+	main.add_child(normal_reference)
+	normal_reference.configure(main.player, main.room_rect, 1, false, main.DEFAULT_ENEMY_ARCHETYPE)
+	if not is_equal_approx(elite.max_health, normal_reference.max_health * 3.0) or not is_equal_approx(elite.contact_damage, normal_reference.contact_damage * 3.0):
 		_fail("第一房精英怪的生命或伤害不是普通怪的3倍。")
 		return
+	normal_reference.queue_free()
 	elite.take_damage(1.0, true)
 	var damage_numbers := get_nodes_in_group("damage_numbers")
 	if damage_numbers.is_empty() or not damage_numbers[-1]._is_critical or not damage_numbers[-1]._text.begins_with("暴击"):
@@ -90,10 +94,10 @@ func _run_checks() -> void:
 	if state.get_currency(&"silver") < 11:
 		_fail("银币奖励低于精英和宝箱的最低值。")
 		return
-	if state.get_currency(&"gold") < 3:
+	if state.get_currency(&"gold") < 2:
 		_fail("金币奖励低于精英和宝箱的最低值。")
 		return
-	if state.get_currency(&"diamond") < 10:
+	if state.get_currency(&"diamond") < 2:
 		_fail("精英怪钻石奖励低于最低值。")
 		return
 

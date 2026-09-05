@@ -5,7 +5,7 @@ signal data_changed
 signal save_reset
 signal settings_changed
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const SAVE_PATH := "user://save_v1.json"
 const SKILL_IDS := [
 	&"skill_1",
@@ -67,13 +67,17 @@ func _default_data() -> Dictionary:
 			"left": "skill_1",
 			"right": "skill_3",
 		},
+		"progress": {
+			"onboarding_completed": false,
+			"highest_room": 0,
+			"difficulty": "normal",
+		},
 		"settings": {
 			"handedness": "left",
+			"input_mode": "two_hands",
 			"joystick_scale": 1.0,
 			"joystick_deadzone": 0.12,
-			"show_test_buttons": true,
 			"reduce_flashing": false,
-			"min_confidence": 0.60,
 			"music_volume": 0.80,
 			"sfx_volume": 0.90,
 		},
@@ -123,14 +127,23 @@ func _merge_known_values(loaded: Dictionary) -> void:
 		_data.loadout.left = String(loaded_loadout.get("left", "skill_1"))
 		_data.loadout.right = String(loaded_loadout.get("right", "skill_3"))
 
+	var loaded_progress: Variant = loaded.get("progress", {})
+	if loaded_progress is Dictionary and not loaded_progress.is_empty():
+		_data.progress.onboarding_completed = bool(loaded_progress.get("onboarding_completed", false))
+		_data.progress.highest_room = maxi(0, int(loaded_progress.get("highest_room", 0)))
+		_data.progress.difficulty = _validated_choice(String(loaded_progress.get("difficulty", "normal")), ["easy", "normal"], "normal")
+	else:
+		# 第4版以前已经存在的存档不是“第一次打开游戏”，不强制打断玩家；
+		# 玩家重置存档后仍会进入完整引导。
+		_data.progress.onboarding_completed = true
+
 	var loaded_settings: Variant = loaded.get("settings", {})
 	if loaded_settings is Dictionary:
 		_data.settings.handedness = _validated_choice(String(loaded_settings.get("handedness", "left")), ["left", "right"], "left")
+		_data.settings.input_mode = _validated_choice(String(loaded_settings.get("input_mode", "two_hands")), ["two_hands", "headset"], "two_hands")
 		_data.settings.joystick_scale = clampf(float(loaded_settings.get("joystick_scale", 1.0)), 0.8, 1.4)
 		_data.settings.joystick_deadzone = clampf(float(loaded_settings.get("joystick_deadzone", 0.12)), 0.05, 0.30)
-		_data.settings.show_test_buttons = bool(loaded_settings.get("show_test_buttons", true))
 		_data.settings.reduce_flashing = bool(loaded_settings.get("reduce_flashing", false))
-		_data.settings.min_confidence = clampf(float(loaded_settings.get("min_confidence", 0.60)), 0.40, 0.90)
 		_data.settings.music_volume = clampf(float(loaded_settings.get("music_volume", 0.80)), 0.0, 1.0)
 		_data.settings.sfx_volume = clampf(float(loaded_settings.get("sfx_volume", 0.90)), 0.0, 1.0)
 
@@ -289,6 +302,52 @@ func reset_save_data() -> void:
 	save_reset.emit()
 
 
+func needs_onboarding() -> bool:
+	return not bool(_data.get("progress", {}).get("onboarding_completed", false))
+
+
+func is_test_mode() -> bool:
+	return _test_mode
+
+
+func get_highest_room() -> int:
+	return maxi(0, int(_data.get("progress", {}).get("highest_room", 0)))
+
+
+func get_difficulty() -> StringName:
+	return StringName(_data.get("progress", {}).get("difficulty", "normal"))
+
+
+func record_room_reached(room_number: int) -> void:
+	var safe_room := maxi(0, room_number)
+	if safe_room <= get_highest_room():
+		return
+	_data.progress.highest_room = safe_room
+	_commit_change()
+
+
+func complete_onboarding(handedness: String, input_mode: String, difficulty: String) -> void:
+	_data.settings.handedness = _validated_choice(handedness, ["left", "right"], "left")
+	_data.settings.input_mode = _validated_choice(input_mode, ["two_hands", "headset"], "two_hands")
+	_data.progress.difficulty = _validated_choice(difficulty, ["easy", "normal"], "normal")
+	_data.progress.onboarding_completed = true
+	if _data.progress.difficulty == "easy":
+		_apply_easy_starting_progress()
+	_repair_loadout()
+	_save_now()
+	data_changed.emit()
+	settings_changed.emit()
+
+
+func _apply_easy_starting_progress() -> void:
+	# 简单难度只在首次引导完成时发放这套起步成长，之后切换设置不会重复领取。
+	for upgrade_id in _data.upgrades.keys():
+		_data.upgrades[upgrade_id] = maxi(int(_data.upgrades[upgrade_id]), 5)
+	for skill_id in SKILL_IDS:
+		_data.skills[String(skill_id)].unlocked = true
+		_data.skills[String(skill_id)].level = maxi(int(_data.skills[String(skill_id)].level), 3)
+
+
 func get_setting(setting_id: StringName, fallback: Variant = null) -> Variant:
 	return _data.get("settings", {}).get(String(setting_id), fallback)
 
@@ -300,10 +359,10 @@ func set_setting(setting_id: StringName, value: Variant) -> void:
 	var validated: Variant = value
 	match key:
 		"handedness": validated = _validated_choice(String(value), ["left", "right"], "left")
+		"input_mode": validated = _validated_choice(String(value), ["two_hands", "headset"], "two_hands")
 		"joystick_scale": validated = clampf(float(value), 0.8, 1.4)
 		"joystick_deadzone": validated = clampf(float(value), 0.05, 0.30)
-		"show_test_buttons", "reduce_flashing": validated = bool(value)
-		"min_confidence": validated = clampf(float(value), 0.40, 0.90)
+		"reduce_flashing": validated = bool(value)
 		"music_volume", "sfx_volume": validated = clampf(float(value), 0.0, 1.0)
 	if _data.settings[key] == validated:
 		return
@@ -376,7 +435,7 @@ func get_harden_shield_health() -> float:
 
 func skill_display_name(skill_id: StringName) -> String:
 	match skill_id:
-		&"skill_1": return "雷闪"
+		&"skill_1": return "闪电"
 		&"skill_3": return "狂暴"
 		&"skill_bloodlust": return "嗜血"
 		&"skill_companion": return "仆从"

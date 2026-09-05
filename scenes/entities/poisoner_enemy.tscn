@@ -1,0 +1,161 @@
+[gd_scene format=3 uid="uid://0istgoy706bt"]
+
+[ext_resource type="Script" uid="uid://bon6oa80blhjk" path="res://scripts/entities/poisoner_enemy.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://snoqow1jttlu" path="res://assets/enemies/animated/poisoner_sheet.png" id="2_t2kbo"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape_poisoner"]
+height = 46.0
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b6iu7"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(0, 630, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ptvk1"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(311, 630, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xeiut"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(622, 630, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nkscp"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(933, 630, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2khne"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(0, 945, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0lbn2"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(311, 945, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7upju"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(622, 945, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sjn7v"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(933, 945, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4xdk0"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(0, 0, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mvja7"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(311, 0, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ccwma"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(622, 0, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c22dv"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(933, 0, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_n18o5"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(0, 315, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qob7y"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(311, 315, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qfny0"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(622, 315, 311, 315)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yqxay"]
+atlas = ExtResource("2_t2kbo")
+region = Rect2(933, 315, 311, 315)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_poisoner"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b6iu7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ptvk1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xeiut")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nkscp")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2khne")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0lbn2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7upju")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sjn7v")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 7.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4xdk0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mvja7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ccwma")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c22dv")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_n18o5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qob7y")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qfny0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yqxay")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 8.0
+}]
+
+[node name="PoisonerEnemy" type="CharacterBody2D" unique_id=1498761261]
+z_index = 2
+collision_layer = 2
+collision_mask = 5
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=722894185]
+position = Vector2(0, -22)
+shape = SubResource("CapsuleShape_poisoner")
+
+[node name="VisualRoot" type="Node2D" parent="." unique_id=732093200]
+position = Vector2(0, -25)
+scale = Vector2(0.2, 0.2)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="VisualRoot" unique_id=2122162089]
+texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_poisoner")
+animation = &"walk"

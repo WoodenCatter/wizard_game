@@ -1,9 +1,9 @@
 class_name RoomPortal
 extends Node2D
 
-const VISUAL_TEXTURE := preload("res://assets/effects/portal/room_portal_sheet.png")
-const SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
-const UI_FONT := preload("res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf")
+const UI_FONT := preload("res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf")
+const ANIMATION_VALIDATOR := preload("res://scripts/utils/authored_animation_validator.gd")
+const REQUIRED_VISUAL_ANIMATIONS: Array[StringName] = [&"idle", &"activate"]
 
 var destination_label := "进入下一关"
 var interaction_distance := 104.0
@@ -11,6 +11,7 @@ var _elapsed := 0.0
 var _activating := false
 var _elite_variant := false
 var _sprite: AnimatedSprite2D
+var _authored_visual_valid := false
 
 
 func _ready() -> void:
@@ -18,11 +19,8 @@ func _ready() -> void:
 	z_index = 1
 	add_to_group("room_portals")
 	_sprite = get_node_or_null("VisualRoot/AnimatedSprite2D") as AnimatedSprite2D
-	if is_instance_valid(_sprite):
-		_sprite.sprite_frames = SHEET_BUILDER.build_from_rows(VISUAL_TEXTURE, [
-			{"name": &"idle", "speed": 5.5, "loop": true},
-			{"name": &"activate", "speed": 9.0, "loop": false},
-		])
+	_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "房间传送门")
+	if _authored_visual_valid:
 		_sprite.play(&"idle")
 	queue_redraw()
 
@@ -43,7 +41,7 @@ func begin_activation() -> float:
 	if _activating:
 		return 0.0
 	_activating = true
-	if is_instance_valid(_sprite) and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(&"activate"):
+	if _authored_visual_valid and is_instance_valid(_sprite):
 		_sprite.play(&"activate")
 		queue_redraw()
 		var frame_count := _sprite.sprite_frames.get_frame_count(&"activate")
@@ -64,7 +62,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_elapsed * 2.2)
 	draw_ellipse(Vector2(0.0, 44.0), 55.0, 16.0, Color(0.0, 0.0, 0.0, 0.30))
-	if not is_instance_valid(_sprite) or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(&"idle"):
+	if not _authored_visual_valid:
 		var aura_color := Color(0.16, 0.16, 0.20, 0.10 + pulse * 0.04) if _elite_variant else Color(0.08, 0.58, 1.0, 0.08 + pulse * 0.04)
 		draw_circle(Vector2.ZERO, 58.0 + pulse * 4.0, aura_color)
 		for ring_index in range(4):

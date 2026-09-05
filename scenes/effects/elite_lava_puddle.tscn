@@ -1,9 +1,64 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://b71b6oqcjkr2h"]
 
-[ext_resource type="Script" path="res://scripts/effects/elite_lava_puddle.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cusxoqyc30bcb" path="res://scripts/effects/elite_lava_puddle.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://c0xp1pe34fliw" path="res://assets/effects/enemy/elite_lava_puddle_sheet.png" id="2_oudvh"]
 
-[node name="EliteLavaPuddle" type="Node2D"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_lcllh"]
+atlas = ExtResource("2_oudvh")
+region = Rect2(0, 0, 362, 724)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m1x65"]
+atlas = ExtResource("2_oudvh")
+region = Rect2(362, 0, 362, 724)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fv7ds"]
+atlas = ExtResource("2_oudvh")
+region = Rect2(724, 0, 362, 724)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5ud1d"]
+atlas = ExtResource("2_oudvh")
+region = Rect2(1086, 0, 362, 724)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dyp1g"]
+atlas = ExtResource("2_oudvh")
+region = Rect2(1448, 0, 362, 724)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hygkc"]
+atlas = ExtResource("2_oudvh")
+region = Rect2(1810, 0, 362, 724)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_nwjt1"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lcllh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m1x65")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fv7ds")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5ud1d")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dyp1g")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hygkc")
+}],
+"loop": 1,
+"name": &"bubble",
+"speed": 7.0
+}]
+
+[node name="EliteLavaPuddle" type="Node2D" unique_id=764887034]
 script = ExtResource("1_script")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1636365691]
 texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_nwjt1")
+animation = &"bubble"
+frame = 2
+frame_progress = 0.96618867

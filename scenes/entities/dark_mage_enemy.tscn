@@ -1,23 +1,162 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://0hny4mu06x24"]
 
-[ext_resource type="Script" path="res://scripts/entities/dark_mage_enemy.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dyd37g13x2kbw" path="res://scripts/entities/dark_mage_enemy.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://cq2fr1r0b0o3q" path="res://assets/enemies/animated/dark_mage_sheet.png" id="2_ae3av"]
 
-[sub_resource type="CircleShape2D" id="CircleShape_dark_mage"]
-radius = 17.0
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_7ouiq"]
+radius = 12.0
+height = 46.0
 
-[node name="DarkMageEnemy" type="CharacterBody2D"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_hn6to"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(0, 638, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wxd2c"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(307, 638, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ocyva"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(614, 638, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fetbl"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(921, 638, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8t5ct"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(0, 957, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icj33"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(307, 957, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2ys0j"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(614, 957, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lt0e6"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(921, 957, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5yy35"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(0, 0, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_j4dsl"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(307, 0, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1s2iq"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(614, 0, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kij1k"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(921, 0, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4yu7b"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(0, 319, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h085h"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(307, 319, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0xm00"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(614, 319, 307, 319)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i0t8b"]
+atlas = ExtResource("2_ae3av")
+region = Rect2(921, 319, 307, 319)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_qbrl2"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hn6to")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wxd2c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ocyva")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fetbl")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8t5ct")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_icj33")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2ys0j")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lt0e6")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 7.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5yy35")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_j4dsl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1s2iq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kij1k")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4yu7b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h085h")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0xm00")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i0t8b")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 8.0
+}]
+
+[node name="DarkMageEnemy" type="CharacterBody2D" unique_id=836610651]
 z_index = 2
 collision_layer = 2
 collision_mask = 5
 script = ExtResource("1_script")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, 5)
-shape = SubResource("CircleShape_dark_mage")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1936736800]
+position = Vector2(0, -17)
+shape = SubResource("CapsuleShape2D_7ouiq")
 
-[node name="VisualRoot" type="Node2D" parent="."]
+[node name="VisualRoot" type="Node2D" parent="." unique_id=547983853]
 position = Vector2(0, -25)
 scale = Vector2(0.2, 0.2)
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="VisualRoot"]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="VisualRoot" unique_id=1540384016]
 texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_qbrl2")
+animation = &"attack"

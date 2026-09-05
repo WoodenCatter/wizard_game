@@ -2,24 +2,27 @@ class_name MagmaSlamEffect
 extends Node2D
 
 const EFFECT_TEXTURE := preload("res://assets/effects/enemy/enemy_attack_effects_sheet.png")
-const SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
+const ANIMATION_VALIDATOR := preload("res://scripts/utils/authored_animation_validator.gd")
+const REQUIRED_VISUAL_ANIMATIONS: Array[StringName] = [&"slam"]
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
+var _authored_visual_valid := false
+var _fallback_elapsed := 0.0
+var _fallback_duration := 0.40
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	z_index = 3
 	add_to_group("combat_effects")
-	_sprite.sprite_frames = SHEET_BUILDER.build_from_rows(EFFECT_TEXTURE, [
-		{"name": &"orb", "speed": 10.0, "loop": true},
-		{"name": &"arrow", "speed": 10.0, "loop": true},
-		# 第三帧的火焰向上越过了规则行边界，向上扩展取样区域以保留完整圆环。
-		{"name": &"slam", "speed": 10.0, "loop": false, "region_y": 620.0, "region_height": 466.0},
-	])
-	_sprite.position.y = -18.0
-	_sprite.animation_finished.connect(_on_animation_finished)
-	_sprite.play(&"slam")
+	_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "岩浆跳砸特效")
+	if is_instance_valid(_sprite):
+		_sprite.position.y = -18.0
+	if _authored_visual_valid:
+		_sprite.animation_finished.connect(_on_animation_finished)
+		_sprite.play(&"slam")
+	else:
+		queue_redraw()
 
 
 func configure(radius: float) -> void:
@@ -32,3 +35,21 @@ func configure(radius: float) -> void:
 
 func _on_animation_finished() -> void:
 	queue_free()
+
+
+func _process(delta: float) -> void:
+	if _authored_visual_valid:
+		return
+	_fallback_elapsed += delta
+	queue_redraw()
+	if _fallback_elapsed >= _fallback_duration:
+		queue_free()
+
+
+func _draw() -> void:
+	if _authored_visual_valid:
+		return
+	var progress := clampf(_fallback_elapsed / _fallback_duration, 0.0, 1.0)
+	var local_radius := 108.0 * progress / maxf(0.01, scale.x)
+	draw_circle(Vector2.ZERO, local_radius, Color(1.0, 0.28, 0.04, 0.18 * (1.0 - progress)))
+	draw_arc(Vector2.ZERO, local_radius, 0.0, TAU, 48, Color(1.0, 0.72, 0.18, 1.0 - progress), 5.0, true)

@@ -1,12 +1,86 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dfpi2k3k3c67g"]
 
-[ext_resource type="Script" path="res://scripts/world/room_portal.gd" id="1_portal"]
+[ext_resource type="Script" uid="uid://bmvkss5ch7q47" path="res://scripts/world/room_portal.gd" id="1_portal"]
+[ext_resource type="Texture2D" uid="uid://blhbfriel4qmo" path="res://assets/effects/portal/room_portal_sheet.png" id="2_5hm7g"]
 
-[node name="RoomPortal" type="Node2D"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_pgvue"]
+atlas = ExtResource("2_5hm7g")
+region = Rect2(0, 443, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3bh3b"]
+atlas = ExtResource("2_5hm7g")
+region = Rect2(443, 443, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hrnha"]
+atlas = ExtResource("2_5hm7g")
+region = Rect2(886, 443, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f16x4"]
+atlas = ExtResource("2_5hm7g")
+region = Rect2(1329, 443, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_snb3m"]
+atlas = ExtResource("2_5hm7g")
+region = Rect2(0, 0, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_poi6b"]
+atlas = ExtResource("2_5hm7g")
+region = Rect2(443, 0, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qw8gp"]
+atlas = ExtResource("2_5hm7g")
+region = Rect2(886, 0, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gxtsq"]
+atlas = ExtResource("2_5hm7g")
+region = Rect2(1329, 0, 443, 443)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_weuff"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pgvue")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3bh3b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hrnha")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f16x4")
+}],
+"loop": 0,
+"name": &"activate",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_snb3m")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_poi6b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qw8gp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gxtsq")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.5
+}]
+
+[node name="RoomPortal" type="Node2D" unique_id=365995972]
 script = ExtResource("1_portal")
 
-[node name="VisualRoot" type="Node2D" parent="."]
+[node name="VisualRoot" type="Node2D" parent="." unique_id=443520601]
 scale = Vector2(0.27, 0.27)
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="VisualRoot"]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="VisualRoot" unique_id=67073274]
 texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_weuff")
+animation = &"idle"
+frame = 1
+frame_progress = 0.6381106

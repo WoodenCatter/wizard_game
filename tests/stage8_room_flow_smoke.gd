@@ -64,15 +64,32 @@ func _run_checks() -> void:
 		_fail("两个初始房间法阵没有播放各自的循环动画。")
 		return
 	for circle_animation in [&"growth", &"astral"]:
-		if workbench_sprite.sprite_frames.get_frame_count(circle_animation) != 4:
+		var circle_sprite: AnimatedSprite2D = workbench_sprite if circle_animation == &"growth" else terminal_sprite
+		if circle_sprite.sprite_frames.get_frame_count(circle_animation) != 4:
 			_fail("法阵的%s动画没有正确切分为4帧。" % String(circle_animation))
 			return
 	var circle_frame := workbench_sprite.sprite_frames.get_frame_texture(&"growth", 0) as AtlasTexture
 	if circle_frame == null or circle_frame.atlas.resource_path != "res://assets/effects/hub/hub_magic_circles_sheet.png":
 		_fail("初始房间法阵没有使用新绘制的透明动画图集。")
 		return
-	if generated_art == null or generated_art.get_child_count() != 4:
-		_fail("无内部墙的初始房间没有只生成四段边界贴图。")
+	if generated_art == null or generated_art.get_child_count() != 6:
+		_fail("初始房间没有生成四段边界贴图、纪念碑和冒险指南木牌。")
+		return
+	if generated_art.get_node_or_null("Monument") == null or generated_art.get_node_or_null("GuideSign") == null:
+		_fail("初始房间缺少纪念碑或冒险指南木牌。")
+		return
+	var playable_rect: Rect2 = main.room_visual.get_playable_rect()
+	var expected_playable_rect: Rect2 = main.room_rect.grow(-float(main.room_visual.WALL_VISUAL_THICKNESS))
+	if playable_rect != expected_playable_rect:
+		_fail("外围墙贴图与实际可通行边界没有使用相同厚度。")
+		return
+	var inside_left_wall := Vector2(main.room_rect.position.x + 20.0, main.room_rect.get_center().y)
+	if main.room_visual.is_point_clear(inside_left_wall, 0.0):
+		_fail("玩家仍能进入外围墙贴图占据的区域。")
+		return
+	var boundary_trace: Dictionary = main.room_visual.raycast_environment(main.room_rect.get_center(), Vector2.LEFT, main.room_rect.size.x, 0.0)
+	if not bool(boundary_trace.get("hit", false)) or absf(Vector2(boundary_trace.position).x - playable_rect.position.x) > 0.1:
+		_fail("投射物射线没有在外围墙的内边缘停止。")
 		return
 	if main._camera.limit_left >= main.room_rect.position.x or main._camera.limit_right <= main.room_rect.end.x:
 		_fail("相机仍被限制在房间内部，玩家在边缘时无法保持居中。")

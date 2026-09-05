@@ -4,8 +4,6 @@ extends GrayboxEnemy
 enum AttackState { POSITIONING, TELEGRAPH, BURST, COOLDOWN }
 
 const PROJECTILE_SCENE := preload("res://scenes/effects/enemy_projectile.tscn")
-const VISUAL_TEXTURE := preload("res://assets/enemies/animated/skeleton_archer_sheet.png")
-const SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
 const ATTACK_RANGE_MIN := 260.0
 const ATTACK_RANGE_MAX := 490.0
 const TELEGRAPH_DURATION := 1.0
@@ -15,6 +13,7 @@ const BASE_DAMAGE_MULTIPLIER := 2.0
 const ELITE_ARROW_COUNT := 10
 const ELITE_ARROW_INTERVAL := 0.18
 const ELITE_ARROW_DAMAGE_MULTIPLIER := 2.0
+const REQUIRED_VISUAL_ANIMATIONS: Array[StringName] = [&"idle", &"walk", &"attack", &"death"]
 
 var attack_state := AttackState.POSITIONING
 var _state_timer := 0.0
@@ -25,13 +24,9 @@ var _strafe_sign := 1.0
 
 func _ready() -> void:
 	super._ready()
-	_sprite.sprite_frames = SHEET_BUILDER.build_from_rows(VISUAL_TEXTURE, [
-		{"name": &"idle", "speed": 5.0, "loop": true},
-		{"name": &"walk", "speed": 8.0, "loop": true},
-		{"name": &"attack", "speed": 4.0, "loop": false},
-		{"name": &"death", "speed": 7.0, "loop": false},
-	])
-	_play_visual_animation("idle", true)
+	_authored_visual_valid = _validate_authored_sprite_animations(REQUIRED_VISUAL_ANIMATIONS, "骷髅射手")
+	if _authored_visual_valid:
+		_play_visual_animation("idle", true)
 
 
 func configure(player: GrayboxPlayer, bounds: Rect2, room_number: int, elite: bool = false, config: Resource = null) -> void:

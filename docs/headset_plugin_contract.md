@@ -31,14 +31,16 @@ HeadsetBridge.submit_external_classification(payload)
 }
 ```
 
-`action` 是唯一具有业务含义的字段：
+`action` 是当前接口中唯一具有业务含义的分类字段：
 
 - `rest`：不触发游戏操作。
 - `clench`：咬牙。
 - `look_left`：左看。
 - `look_right`：右看。
 
-`event_id` 在一次游戏会话内必须唯一；重复事件和低于游戏设置阈值的结果会被忽略。游戏不依赖分类模型内部的编号顺序。
+`event_id` 在一次游戏会话内必须唯一；重复事件会被忽略。游戏不依赖分类模型内部的编号顺序。
+
+当前 `inputds` 的进程内游戏总线只传递最终的 `ControlSignal`，并未把 `BciController` 内部计算出的真实置信度继续传给 Godot。示例中的 `confidence: 1.0` 是 Android 桥为了兼容协议写入的占位值，游戏不会把它显示成“100%”。以后如果宿主总线增加真实置信度，该字段可以继续沿用，无需更改动作名称协议。
 
 ## 连续识别
 

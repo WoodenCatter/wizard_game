@@ -27,11 +27,11 @@ func _run_checks() -> void:
 	if state.SKILL_IDS.size() != 6 or &"skill_2" in state.SKILL_IDS:
 		_fail("新技能列表不是六个，或旧护盾技能仍然存在。")
 		return
-	if state.skill_display_name(&"skill_1") != "雷闪" or state.skill_display_name(&"skill_3") != "狂暴":
+	if state.skill_display_name(&"skill_1") != "闪电" or state.skill_display_name(&"skill_3") != "狂暴":
 		_fail("两个保留技能没有完成改名。")
 		return
 	if not state.is_skill_unlocked(&"skill_1") or not state.is_skill_unlocked(&"skill_3"):
-		_fail("雷闪或狂暴没有保持初始解锁。")
+		_fail("闪电或狂暴没有保持初始解锁。")
 		return
 	for new_skill in [&"skill_bloodlust", &"skill_companion", &"skill_teleport", &"skill_harden"]:
 		if state.is_skill_unlocked(StringName(new_skill)):
@@ -196,6 +196,11 @@ func _run_checks() -> void:
 	combat_target.set_room_environment(main.room_visual)
 	companion.update_room_context(main.room_rect, main.room_visual)
 	navigation_room.queue_free()
+	# 第一房现在混合血怪与弓箭手；接触伤害必须明确使用近战血怪验证。
+	for candidate in main.enemies:
+		if candidate.scene_file_path == candidate.BLOOD_ENEMY_SCENE_PATH:
+			combat_target = candidate
+			break
 	combat_target.global_position = companion.global_position + Vector2(20.0, 0.0)
 	main.player.global_position = companion.global_position + Vector2(400.0, 0.0)
 	main._update_enemy_combat_targets()
@@ -211,7 +216,6 @@ func _run_checks() -> void:
 	if companion_sprite.modulate.g >= 0.9:
 		_fail("仆从受伤时没有显示红色受击反馈。")
 		return
-	var carried_health: float = companion.health
 	main._skill_one_cooldown = 7.0
 	main._bloodlust_cooldown = 9.0
 	main._teleport_cooldown = 5.0
@@ -219,8 +223,8 @@ func _run_checks() -> void:
 	main._harden_active = 3.0
 	main.player.set_temporary_health(6.0)
 	main._enter_combat_room(2)
-	if main.skill_companion != companion or not is_equal_approx(companion.health, carried_health):
-		_fail("仆从没有携带剩余生命跟随玩家进入新房间。")
+	if is_instance_valid(main.skill_companion):
+		_fail("仆从进入新房间后没有消失。")
 		return
 	if (
 		main._skill_one_cooldown > 0.0
@@ -236,6 +240,12 @@ func _run_checks() -> void:
 	):
 		_fail("进入新战斗房间后技能冷却或上一房间的临时状态没有刷新。")
 		return
+	main._cast_companion()
+	if not is_instance_valid(main.skill_companion):
+		_fail("进入新房间后无法重新召唤仆从。")
+		return
+	companion = main.skill_companion
+	companion_sprite = companion.get_node_or_null("VisualRoot/AnimatedSprite2D") as AnimatedSprite2D
 	companion.take_damage(9999.0)
 	if is_instance_valid(main.skill_companion) or not is_equal_approx(main._companion_cooldown, main.COMPANION_COOLDOWN):
 		_fail("仆从死亡后没有进入15秒召唤冷却。")
@@ -302,7 +312,7 @@ func _run_checks() -> void:
 	main._skill_one_cooldown = 0.0
 	main._cast_skill_one()
 	if not is_equal_approx(thunder_target.health, 55.0) or not is_equal_approx(main._skill_one_cooldown, 12.0):
-		_fail("满级雷闪伤害不是45点，或冷却不是12秒。")
+		_fail("满级闪电伤害不是45点，或冷却不是12秒。")
 		return
 	main._bloodlust_active = 0.01
 	main._update_timers(0.02)

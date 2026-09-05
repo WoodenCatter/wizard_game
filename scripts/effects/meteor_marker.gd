@@ -1,30 +1,33 @@
 class_name MeteorMarker
 extends Node2D
 
-const EFFECT_TEXTURE := preload("res://assets/effects/weapons/meteor_effects_sheet.png")
-const SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
+const ANIMATION_VALIDATOR := preload("res://scripts/utils/authored_animation_validator.gd")
+const REQUIRED_ANIMATIONS: Array[StringName] = [&"fall", &"impact"]
 
 var radius := 90.0
 var delay := 0.8
 var elapsed := 0.0
 var _resolve_callback := Callable()
 var _impacting := false
-var _sprite: AnimatedSprite2D
+var _authored_visual_valid := false
+
+@onready var _sprite: AnimatedSprite2D = $VisualRoot/AnimatedSprite2D
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	z_index = 4
-	_sprite = AnimatedSprite2D.new()
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sprite.sprite_frames = SHEET_BUILDER.build_from_rows(EFFECT_TEXTURE, [
-		{"name": &"fall", "speed": 8.0, "loop": false},
-		{"name": &"impact", "speed": 12.0, "loop": false},
-	], 6)
-	_sprite.scale = Vector2.ONE * 0.22
-	_sprite.play(&"fall")
-	_sprite.speed_scale = 0.75 / maxf(0.1, delay)
-	add_child(_sprite)
+	_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(
+		_sprite,
+		REQUIRED_ANIMATIONS,
+		"陨星法杖攻击效果"
+	)
+	if _authored_visual_valid:
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_sprite.position = Vector2(-radius * 1.45, -radius * 1.75)
+		_sprite.scale = Vector2.ONE * 0.22
+		_sprite.speed_scale = _animation_duration_at_speed_one(&"fall") / maxf(0.1, delay)
+		_sprite.play(&"fall")
 	_run()
 
 
@@ -40,7 +43,7 @@ func _process(delta: float) -> void:
 	if not _impacting:
 		elapsed = minf(delay, elapsed + delta)
 		var progress := clampf(elapsed / maxf(0.01, delay), 0.0, 1.0)
-		if is_instance_valid(_sprite):
+		if _authored_visual_valid:
 			_sprite.position = Vector2(-radius * 1.45, -radius * 1.75).lerp(Vector2.ZERO, progress)
 	queue_redraw()
 
@@ -48,17 +51,34 @@ func _process(delta: float) -> void:
 func _run() -> void:
 	await get_tree().create_timer(delay, false).timeout
 	_impacting = true
-	if is_instance_valid(_sprite):
+	var impact_duration := 0.5
+	if _authored_visual_valid:
 		_sprite.position = Vector2.ZERO
 		_sprite.rotation = 0.0
 		_sprite.scale = Vector2.ONE * clampf(radius / 360.0, 0.22, 0.34)
 		_sprite.speed_scale = 1.0
 		_sprite.play(&"impact")
+		impact_duration = _animation_duration_at_speed_one(&"impact")
 	if _resolve_callback.is_valid():
 		_resolve_callback.call(global_position, radius)
 	queue_redraw()
-	await get_tree().create_timer(0.50, false).timeout
+	await get_tree().create_timer(maxf(0.1, impact_duration), false).timeout
 	queue_free()
+
+
+func _animation_duration_at_speed_one(animation_name: StringName) -> float:
+	if not is_instance_valid(_sprite) or _sprite.sprite_frames == null:
+		return 0.5
+	var frames := _sprite.sprite_frames
+	if not frames.has_animation(animation_name):
+		return 0.5
+	var animation_fps := frames.get_animation_speed(animation_name)
+	if animation_fps <= 0.0:
+		return 0.5
+	var weighted_frame_count := 0.0
+	for frame_index in range(frames.get_frame_count(animation_name)):
+		weighted_frame_count += frames.get_frame_duration(animation_name, frame_index)
+	return weighted_frame_count / animation_fps
 
 
 func _draw() -> void:

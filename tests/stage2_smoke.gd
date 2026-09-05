@@ -27,7 +27,7 @@ func _run_checks() -> void:
 
 	state.add_currency(&"gold", 20)
 	if not bool(state.purchase_upgrade(&"skill_1").success) or state.get_skill_one_damage() != 18.0:
-		_fail("雷闪独立升级失败。")
+		_fail("闪电独立升级失败。")
 		return
 	state.add_currency(&"diamond", 100)
 	if not bool(state.unlock_skill(&"skill_bloodlust").success) or not state.is_skill_unlocked(&"skill_bloodlust"):

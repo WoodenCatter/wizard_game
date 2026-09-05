@@ -42,10 +42,10 @@ func _run_checks() -> void:
 	var body_frame := player_sprite.sprite_frames.get_frame_texture(&"idle", 0) as AtlasTexture
 	var cast_frame := player_sprite.sprite_frames.get_frame_texture(&"cast", 4) as AtlasTexture
 	var weapon_sprite := main.player.get_node_or_null("WeaponVisual") as Sprite2D
-	if body_frame == null or body_frame.atlas.resource_path != "res://assets/characters/mage/wizard_body_sheet_v3.png":
+	if body_frame == null or body_frame.atlas.resource_path != "res://assets/characters/mage/wizard_body_sheet_v5.png":
 		_fail("魔法师没有使用统一地牢风格的无武器身体图集。")
 		return
-	if cast_frame == null or cast_frame.atlas.resource_path != "res://assets/characters/mage/wizard_cast_sheet_v4.png":
+	if cast_frame == null or cast_frame.atlas.resource_path != "res://assets/characters/mage/wizard_cast_sheet_v5.png":
 		_fail("魔法师没有使用独立的8帧举杖施法图集。")
 		return
 	if player_sprite.scale.x > 0.31:
@@ -53,6 +53,9 @@ func _run_checks() -> void:
 		return
 	if weapon_sprite == null or weapon_sprite.texture == null or weapon_sprite.texture.resource_path != "res://assets/weapons/glintstone_staff.png":
 		_fail("初始辉石法杖没有作为独立武器贴到角色手部。")
+		return
+	if weapon_sprite.z_index <= player_sprite.z_index:
+		_fail("独立法杖图层没有位于魔法师身体图层上方。")
 		return
 	var currency_hud := main.find_child("CurrencyHUD", true, false) as HBoxContainer
 	if currency_hud == null or main._currency_value_labels.size() != 3:
@@ -75,20 +78,36 @@ func _run_checks() -> void:
 	if not main._left_button is CooldownActionButton or not main._right_button is CooldownActionButton:
 		_fail("左右技能没有使用带贴图与冷却填充的动作按钮。")
 		return
+	main._update_hud()
+	if main._left_button.size.y < 118.0 or "\n" not in main._left_button._label.text:
+		_fail("技能按钮没有纵向加高，或技能状态没有独占第二行。")
+		return
 	main._left_button.set_visual_state(6.0, 12.0, false)
 	if not is_equal_approx(main._left_button._ready_ratio, 0.5):
 		_fail("技能按钮的自下向上冷却填充比例不正确。")
 		return
 	main.player.movement_input = Vector2.LEFT
 	main.player._physics_process(0.016)
-	if not player_sprite.flip_h or weapon_sprite.position.x >= 0.0:
+	if not player_sprite.flip_h or weapon_sprite.position.x <= 0.0:
 		_fail("魔法师向左移动时身体或独立法杖没有一起水平翻转。")
 		return
 	main.player.movement_input = Vector2.RIGHT
 	main.player._physics_process(0.016)
-	if player_sprite.flip_h or weapon_sprite.position.x <= 0.0:
+	if player_sprite.flip_h or weapon_sprite.position.x >= 0.0:
 		_fail("魔法师向右移动时身体或独立法杖仍然处于翻转状态。")
 		return
+	var idle_weapon_position := weapon_sprite.position
+	if not is_equal_approx(GrayboxPlayer.STAFF_DISPLAY_HEIGHT, 68.0):
+		_fail("新版小体型魔法师的法杖没有同步缩小。")
+		return
+	main.player.movement_input = Vector2.ZERO
+	main.player._play_visual_animation("idle", true)
+	main.player.take_damage(0.1)
+	main.player._physics_process(0.01)
+	if player_sprite.animation == &"hit" or not player_sprite.modulate.is_equal_approx(Color("#ff7777")):
+		_fail("玩家受击后仍切换动作，或没有只使用红色闪烁反馈。")
+		return
+	main.player.restore_full_health()
 	main.player.set_buff_visuals(true, true)
 	var frenzy_ring := main.player.get_node_or_null("BuffVisuals/FrenzyRing") as Sprite2D
 	var bloodlust_ring := main.player.get_node_or_null("BuffVisuals/BloodlustRing") as Sprite2D
@@ -120,7 +139,7 @@ func _run_checks() -> void:
 			var menu_button := menu_button_node as Button
 			if menu_button != null and menu_button.has_theme_font_override("font"):
 				var menu_font := menu_button.get_theme_font("font")
-				if menu_font != null and menu_font.resource_path == "res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf":
+				if menu_font != null and menu_font.resource_path == "res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf":
 					uses_menu_font = true
 					break
 		if not uses_menu_font:
@@ -157,15 +176,15 @@ func _run_checks() -> void:
 		return
 	player_sprite.frame = 4
 	main.player._update_weapon_attachment()
-	if weapon_sprite.position.y > -70.0:
-		_fail("施法举手帧中法杖没有跟随手部抬起。")
+	if weapon_sprite.position.x >= 0.0 or weapon_sprite.position.y >= idle_weapon_position.y - 25.0:
+		_fail("施法举手帧中法杖没有跟随图片左侧的右手抬起。")
 		return
 	var thunder_count := 0
 	for effect in get_nodes_in_group("combat_effects"):
 		if effect.get_script() == THUNDER_EFFECT_SCRIPT:
 			thunder_count += 1
 	if thunder_count != 6:
-		_fail("雷闪没有在房间中生成6道随机闪电。")
+		_fail("闪电没有在房间中生成6道随机闪电。")
 		return
 	for effect in get_nodes_in_group("combat_effects"):
 		if is_instance_valid(effect):

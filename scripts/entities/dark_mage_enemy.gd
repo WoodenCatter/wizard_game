@@ -2,14 +2,13 @@ class_name DarkMageEnemy
 extends GrayboxEnemy
 
 const PROJECTILE_SCENE := preload("res://scenes/effects/enemy_projectile.tscn")
-const VISUAL_TEXTURE := preload("res://assets/enemies/animated/dark_mage_sheet.png")
-const SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
 const ATTACK_RANGE := 440.0
 const COMFORT_MIN := 215.0
 const COMFORT_MAX := 335.0
 const ATTACK_INTERVAL := 2.35
 const SPREAD_ANGLE := 14.0
 const ELITE_RING_PROJECTILE_COUNT := 12
+const REQUIRED_VISUAL_ANIMATIONS: Array[StringName] = [&"idle", &"walk", &"attack", &"death"]
 
 var _strafe_sign := 1.0
 var _strafe_change_timer := 1.6
@@ -18,13 +17,9 @@ var _cast_flash := 0.0
 
 func _ready() -> void:
 	super._ready()
-	_sprite.sprite_frames = SHEET_BUILDER.build_from_rows(VISUAL_TEXTURE, [
-		{"name": &"idle", "speed": 5.0, "loop": true},
-		{"name": &"walk", "speed": 8.0, "loop": true},
-		{"name": &"attack", "speed": 9.0, "loop": false},
-		{"name": &"death", "speed": 7.0, "loop": false},
-	])
-	_play_visual_animation("idle", true)
+	_authored_visual_valid = _validate_authored_sprite_animations(REQUIRED_VISUAL_ANIMATIONS, "黑暗魔法师")
+	if _authored_visual_valid:
+		_play_visual_animation("idle", true)
 
 
 func configure(player: GrayboxPlayer, bounds: Rect2, room_number: int, elite: bool = false, config: Resource = null) -> void:

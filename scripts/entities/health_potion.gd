@@ -3,7 +3,7 @@ extends Node2D
 
 const POTION_TEXTURE := preload("res://assets/props/health_potion.png")
 const POTION_SCALE := 0.065
-const UI_FONT := preload("res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf")
+const UI_FONT := preload("res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf")
 
 var target: GrayboxPlayer
 var heal_amount := 5.0

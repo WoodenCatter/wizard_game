@@ -1,27 +1,24 @@
 class_name GrayboxChest
 extends Node2D
 
-const CHEST_TEXTURE := preload("res://assets/props/chest_front_sheet.png")
-const SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
-const UI_FONT := preload("res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf")
+const UI_FONT := preload("res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf")
+const ANIMATION_VALIDATOR := preload("res://scripts/utils/authored_animation_validator.gd")
+const REQUIRED_VISUAL_ANIMATIONS: Array[StringName] = [&"locked", &"ready", &"open"]
 
 var locked := true
 var opened := false
 var _sprite: AnimatedSprite2D
+var _authored_visual_valid := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_sprite = get_node_or_null("VisualRoot/AnimatedSprite2D") as AnimatedSprite2D
+	_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "宝箱")
 	if is_instance_valid(_sprite):
-		_sprite.sprite_frames = SHEET_BUILDER.build_from_rows(CHEST_TEXTURE, [
-			{"name": &"locked", "speed": 4.0, "loop": true},
-			# 可开启行的第3、4格实际混入了下一行动画的顶部，只播放前两格干净帧。
-			{"name": &"ready", "speed": 3.0, "loop": true, "columns": [0, 1]},
-			{"name": &"open", "speed": 8.0, "loop": false},
-		])
 		# 每格362像素，0.16倍后宝箱主体约48像素宽，略小于普通怪物。
 		_sprite.scale = Vector2.ONE * 0.16
+	if _authored_visual_valid:
 		_sprite.play(&"locked")
 
 
@@ -29,7 +26,7 @@ func unlock() -> void:
 	if opened:
 		return
 	locked = false
-	if is_instance_valid(_sprite):
+	if _authored_visual_valid and is_instance_valid(_sprite):
 		_sprite.play(&"ready")
 	queue_redraw()
 
@@ -38,14 +35,14 @@ func try_open() -> bool:
 	if locked or opened:
 		return false
 	opened = true
-	if is_instance_valid(_sprite):
+	if _authored_visual_valid and is_instance_valid(_sprite):
 		_sprite.play(&"open")
 	queue_redraw()
 	return true
 
 
 func _draw() -> void:
-	if is_instance_valid(_sprite) and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(&"locked"):
+	if _authored_visual_valid:
 		return
 	draw_ellipse(Vector2(0.0, 18.0), 43.0, 13.0, Color(0.0, 0.0, 0.0, 0.3))
 	if opened:

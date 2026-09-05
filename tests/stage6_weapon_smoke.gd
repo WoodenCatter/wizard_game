@@ -144,7 +144,7 @@ func _run_checks() -> void:
 	main._skill_one_cooldown = 0.0
 	main._cast_skill_one()
 	if not is_equal_approx(near_enemy.health, 85.0) or not is_equal_approx(far_enemy.health, 100.0):
-		_fail("雷闪没有只伤害视野攻击范围内的敌人。")
+		_fail("闪电没有只伤害视野攻击范围内的敌人。")
 		return
 	main._equip_weapon(catalog.make_weapon(&"scatter", &"A"), false)
 	var scatter_health_before: float = near_enemy.health
@@ -198,10 +198,10 @@ func _run_checks() -> void:
 	main._skill_one_cooldown = 0.0
 	main._cast_skill_one()
 	if not is_equal_approx(skill_enemy.health, 85.0):
-		_fail("工作台500%法杖伤害错误地作用于雷闪。")
+		_fail("工作台500%法杖伤害错误地作用于闪电。")
 		return
 
-	if main.NORMAL_WEAPON_DROP_CHANCE != 0.02 or main.ELITE_WEAPON_DROP_CHANCE != 0.20 or main.CHEST_WEAPON_DROP_CHANCE != 0.20:
+	if main.NORMAL_WEAPON_DROP_CHANCE != 0.02 or main.ELITE_WEAPON_DROP_CHANCE != 0.10 or main.CHEST_WEAPON_DROP_CHANCE != 0.20:
 		_fail("法杖掉落概率与设计不一致。")
 		return
 	if main._workbench_menu.OPTIONS.has(&"attack_damage") or not main._workbench_menu.OPTIONS.has(&"damage_bonus") or main._workbench_menu.OPTIONS.has(&"skill_1"):

@@ -2,7 +2,7 @@ class_name GrayboxDamageNumber
 extends Node2D
 
 const LIFETIME := 0.85
-const UI_FONT := preload("res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf")
+const UI_FONT := preload("res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf")
 
 var _elapsed := 0.0
 var _text := ""

@@ -93,8 +93,8 @@ func _run_checks() -> void:
 	if not paused or not main._accessibility_menu.visible:
 		_fail("无障碍设置没有保持游戏暂停。")
 		return
-	if main._pause_nav_buttons.is_empty() or main._pause_nav_buttons[-1].text != "返回输入法主界面":
-		_fail("暂停菜单缺少返回宿主程序入口。")
+	if main._pause_nav_buttons.is_empty() or main._pause_nav_buttons[-1].text != "退出游戏":
+		_fail("暂停菜单缺少退出游戏入口。")
 		return
 	main._accessibility_menu.close_menu()
 	main._hide_pause_menu()

@@ -1,23 +1,102 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://3svo2l1s3q3k"]
 
-[ext_resource type="Script" path="res://scripts/world/room_visual.gd" id="1_room"]
+[ext_resource type="Script" uid="uid://b5b1sexgepe34" path="res://scripts/world/room_visual.gd" id="1_room"]
+[ext_resource type="Texture2D" uid="uid://b2a7l70x8nba1" path="res://assets/effects/hub/hub_magic_circles_sheet.png" id="2_wml1p"]
 
-[node name="RoomVisual" type="Node2D"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_y4plb"]
+atlas = ExtResource("2_wml1p")
+region = Rect2(0, 0, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d6rf0"]
+atlas = ExtResource("2_wml1p")
+region = Rect2(443, 0, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gof2r"]
+atlas = ExtResource("2_wml1p")
+region = Rect2(886, 0, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jhdg8"]
+atlas = ExtResource("2_wml1p")
+region = Rect2(1329, 0, 443, 443)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_wu6iu"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y4plb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d6rf0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gof2r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jhdg8")
+}],
+"loop": 1,
+"name": &"growth",
+"speed": 5.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2fw73"]
+atlas = ExtResource("2_wml1p")
+region = Rect2(0, 443, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d2vqj"]
+atlas = ExtResource("2_wml1p")
+region = Rect2(443, 443, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ikq0t"]
+atlas = ExtResource("2_wml1p")
+region = Rect2(886, 443, 443, 443)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vdcgf"]
+atlas = ExtResource("2_wml1p")
+region = Rect2(1329, 443, 443, 443)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_rykne"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2fw73")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d2vqj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ikq0t")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vdcgf")
+}],
+"loop": 1,
+"name": &"astral",
+"speed": 5.0
+}]
+
+[node name="RoomVisual" type="Node2D" unique_id=1815196918]
 z_index = -10
 script = ExtResource("1_room")
 
-[node name="ArtRoot" type="Node2D" parent="."]
+[node name="ArtRoot" type="Node2D" parent="." unique_id=779818968]
 
-[node name="FloorSprite" type="Sprite2D" parent="ArtRoot"]
+[node name="FloorSprite" type="Sprite2D" parent="ArtRoot" unique_id=1445658728]
 texture_filter = 1
 
-[node name="WallSprite" type="Sprite2D" parent="ArtRoot"]
+[node name="WallSprite" type="Sprite2D" parent="ArtRoot" unique_id=1860390969]
 texture_filter = 1
 
-[node name="WorkbenchSprite" type="AnimatedSprite2D" parent="ArtRoot"]
+[node name="WorkbenchSprite" type="AnimatedSprite2D" parent="ArtRoot" unique_id=1496164155]
 texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_wu6iu")
+animation = &"growth"
 
-[node name="SkillTerminalSprite" type="AnimatedSprite2D" parent="ArtRoot"]
+[node name="SkillTerminalSprite" type="AnimatedSprite2D" parent="ArtRoot" unique_id=359789121]
 texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_rykne")
+animation = &"astral"
+frame = 1
+frame_progress = 0.68769723
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="ArtRoot"]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="ArtRoot" unique_id=1802121412]

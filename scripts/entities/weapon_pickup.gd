@@ -2,7 +2,7 @@ class_name WeaponPickup
 extends Node2D
 
 const STAFF_TEXTURE := preload("res://assets/weapons/generic_staff.png")
-const UI_FONT := preload("res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf")
+const UI_FONT := preload("res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf")
 const DISPLAY_HEIGHT := 86.0
 
 var weapon: Dictionary = {}

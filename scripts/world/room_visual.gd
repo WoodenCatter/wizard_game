@@ -4,9 +4,9 @@ extends Node2D
 const GEOMETRY_COLLISION_LAYER := 4
 const FLOOR_TEXTURE := preload("res://assets/environment/dungeon_floor_square_tiles.png")
 const WALL_TEXTURE := preload("res://assets/environment/dungeon_wall_tile.png")
-const HUB_CIRCLE_TEXTURE := preload("res://assets/effects/hub/hub_magic_circles_sheet.png")
-const SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
-const UI_FONT := preload("res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf")
+const ANIMATION_VALIDATOR := preload("res://scripts/utils/authored_animation_validator.gd")
+const UI_FONT := preload("res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf")
+const HUB_LANDMARK_SCRIPT := preload("res://scripts/world/hub_landmark.gd")
 const FLOOR_TILE_SCALE := 0.24
 const WALL_TILE_SCALE := 0.11
 const WALL_VISUAL_THICKNESS := 38.0
@@ -20,6 +20,8 @@ var _workbench_sprite: AnimatedSprite2D
 var _skill_terminal_sprite: AnimatedSprite2D
 var _generated_art_root: Node2D
 var _collision_root: Node2D
+var _workbench_visual_valid := false
+var _skill_terminal_visual_valid := false
 
 
 func _ready() -> void:
@@ -60,26 +62,24 @@ func _apply_prop_art() -> void:
 	if is_instance_valid(_workbench_sprite):
 		_workbench_sprite.position = workbench_position()
 		_workbench_sprite.scale = Vector2.ONE * 0.31
-		_workbench_sprite.visible = is_hub
+		_workbench_sprite.visible = is_hub and _workbench_visual_valid
 	if is_instance_valid(_skill_terminal_sprite):
 		_skill_terminal_sprite.position = skill_terminal_position()
 		_skill_terminal_sprite.scale = Vector2.ONE * 0.31
-		_skill_terminal_sprite.visible = is_hub
+		_skill_terminal_sprite.visible = is_hub and _skill_terminal_visual_valid
 
 
 func _configure_hub_circle_animations() -> void:
-	var frames := SHEET_BUILDER.build_from_rows(HUB_CIRCLE_TEXTURE, [
-		{"name": &"growth", "speed": 5.0, "loop": true},
-		{"name": &"astral", "speed": 5.0, "loop": true},
-	])
+	_workbench_visual_valid = ANIMATION_VALIDATOR.require_animations(_workbench_sprite, [&"growth"], "成长法阵")
 	if is_instance_valid(_workbench_sprite):
-		_workbench_sprite.sprite_frames = frames
 		_workbench_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_workbench_sprite.play(&"growth")
+		if _workbench_visual_valid:
+			_workbench_sprite.play(&"growth")
+	_skill_terminal_visual_valid = ANIMATION_VALIDATOR.require_animations(_skill_terminal_sprite, [&"astral"], "星术法阵")
 	if is_instance_valid(_skill_terminal_sprite):
-		_skill_terminal_sprite.sprite_frames = frames
 		_skill_terminal_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_skill_terminal_sprite.play(&"astral")
+		if _skill_terminal_visual_valid:
+			_skill_terminal_sprite.play(&"astral")
 
 
 func _rebuild_art() -> void:
@@ -90,26 +90,15 @@ func _rebuild_art() -> void:
 	_configure_tiled_sprite(_floor_sprite, FLOOR_TEXTURE, room_rect, FLOOR_TILE_SCALE)
 	if is_instance_valid(_workbench_sprite):
 		_workbench_sprite.position = workbench_position()
-		_workbench_sprite.visible = is_hub
+		_workbench_sprite.visible = is_hub and _workbench_visual_valid
 	if is_instance_valid(_skill_terminal_sprite):
 		_skill_terminal_sprite.position = skill_terminal_position()
-		_skill_terminal_sprite.visible = is_hub
+		_skill_terminal_sprite.visible = is_hub and _skill_terminal_visual_valid
+	if is_hub:
+		_add_hub_landmark(monument_position(), HubLandmark.Kind.MONUMENT, "Monument")
+		_add_hub_landmark(guide_sign_position(), HubLandmark.Kind.GUIDE_SIGN, "GuideSign")
 
-	var top_wall := Rect2(room_rect.position, Vector2(room_rect.size.x, WALL_VISUAL_THICKNESS))
-	var bottom_wall := Rect2(
-		Vector2(room_rect.position.x, room_rect.end.y - WALL_VISUAL_THICKNESS),
-		Vector2(room_rect.size.x, WALL_VISUAL_THICKNESS)
-	)
-	var side_height := maxf(0.0, room_rect.size.y - WALL_VISUAL_THICKNESS * 2.0)
-	var left_wall := Rect2(
-		room_rect.position + Vector2(0.0, WALL_VISUAL_THICKNESS),
-		Vector2(WALL_VISUAL_THICKNESS, side_height)
-	)
-	var right_wall := Rect2(
-		Vector2(room_rect.end.x - WALL_VISUAL_THICKNESS, room_rect.position.y + WALL_VISUAL_THICKNESS),
-		Vector2(WALL_VISUAL_THICKNESS, side_height)
-	)
-	for wall_rect in [top_wall, bottom_wall, left_wall, right_wall]:
+	for wall_rect in _boundary_wall_rects():
 		_add_tiled_wall(wall_rect)
 	for obstacle in obstacle_rects:
 		_add_tiled_wall(obstacle)
@@ -134,16 +123,51 @@ func _add_tiled_wall(rect: Rect2) -> void:
 	_configure_tiled_sprite(sprite, WALL_TEXTURE, rect, WALL_TILE_SCALE)
 
 
+func _boundary_wall_rects() -> Array[Rect2]:
+	var top_wall := Rect2(room_rect.position, Vector2(room_rect.size.x, WALL_VISUAL_THICKNESS))
+	var bottom_wall := Rect2(
+		Vector2(room_rect.position.x, room_rect.end.y - WALL_VISUAL_THICKNESS),
+		Vector2(room_rect.size.x, WALL_VISUAL_THICKNESS)
+	)
+	var side_height := maxf(0.0, room_rect.size.y - WALL_VISUAL_THICKNESS * 2.0)
+	var left_wall := Rect2(
+		room_rect.position + Vector2(0.0, WALL_VISUAL_THICKNESS),
+		Vector2(WALL_VISUAL_THICKNESS, side_height)
+	)
+	var right_wall := Rect2(
+		Vector2(room_rect.end.x - WALL_VISUAL_THICKNESS, room_rect.position.y + WALL_VISUAL_THICKNESS),
+		Vector2(WALL_VISUAL_THICKNESS, side_height)
+	)
+	return [top_wall, bottom_wall, left_wall, right_wall]
+
+
+func get_playable_rect(clearance: float = 0.0) -> Rect2:
+	return room_rect.grow(-(WALL_VISUAL_THICKNESS + maxf(0.0, clearance)))
+
+
 func workbench_position() -> Vector2:
-	return room_rect.get_center() + Vector2(-120.0, -40.0)
+	return room_rect.get_center() + Vector2(-260.0, -145.0)
 
 
 func skill_terminal_position() -> Vector2:
-	return room_rect.get_center() + Vector2(135.0, -40.0)
+	return room_rect.get_center() + Vector2(-260.0, 145.0)
+
+
+func monument_position() -> Vector2:
+	return room_rect.get_center() + Vector2(260.0, -170.0)
+
+
+func guide_sign_position() -> Vector2:
+	return room_rect.get_center()
 
 
 func hub_portal_position() -> Vector2:
-	return room_rect.get_center() + Vector2(room_rect.size.x * 0.34, 0.0)
+	return room_rect.get_center() + Vector2(260.0, 135.0)
+
+
+func hub_player_spawn_position() -> Vector2:
+	# 两座法阵之间留出清晰的复活点，玩家出生后不会立即触发任一交互。
+	return room_rect.get_center() + Vector2(-260.0, 0.0)
 
 
 func right_door_position() -> Vector2:
@@ -151,8 +175,16 @@ func right_door_position() -> Vector2:
 	return hub_portal_position()
 
 
+func _add_hub_landmark(world_position: Vector2, kind: HubLandmark.Kind, node_name: String) -> void:
+	var landmark := HUB_LANDMARK_SCRIPT.new() as HubLandmark
+	landmark.name = node_name
+	landmark.position = world_position
+	landmark.configure(kind)
+	_generated_art_root.add_child(landmark)
+
+
 func is_point_clear(point: Vector2, clearance: float = 26.0) -> bool:
-	if not room_rect.grow(-clearance).has_point(point):
+	if not get_playable_rect(clearance).has_point(point):
 		return false
 	for obstacle in obstacle_rects:
 		if obstacle.grow(clearance).has_point(point):
@@ -190,11 +222,12 @@ func raycast_environment(origin: Vector2, direction: Vector2, distance_limit: fl
 	var best_rect := Rect2()
 	var best_kind := &"none"
 	var hit_something := false
-	var boundary_hit := _room_boundary_hit(origin, normalized, best_distance, room_rect.grow(-clearance))
+	var playable_bounds := get_playable_rect(clearance)
+	var boundary_hit := _room_boundary_hit(origin, normalized, best_distance, playable_bounds)
 	if bool(boundary_hit.get("hit", false)):
 		best_distance = float(boundary_hit.distance)
 		best_normal = Vector2(boundary_hit.normal)
-		best_rect = room_rect.grow(-clearance)
+		best_rect = playable_bounds
 		best_kind = &"boundary"
 		hit_something = true
 	for obstacle in obstacle_rects:
@@ -233,10 +266,25 @@ func build_obstacle_bypass_route(origin: Vector2, target: Vector2, clearance: fl
 	if StringName(hit.get("kind", &"none")) != &"obstacle":
 		return PackedVector2Array()
 	var blocked_rect := Rect2(hit.get("rect", Rect2())).grow(16.0)
-	var top_left := blocked_rect.position
-	var top_right := Vector2(blocked_rect.end.x, blocked_rect.position.y)
-	var bottom_right := blocked_rect.end
-	var bottom_left := Vector2(blocked_rect.position.x, blocked_rect.end.y)
+	# 靠近外围墙的障碍物可能让扩展后的墙角略微越过可活动区。把绕行点钳制在
+	# 边界内侧，仍保留已计入clearance的安全间距，避免直接放弃一条可行路线。
+	var route_bounds := get_playable_rect(clearance).grow(-2.0)
+	var top_left := Vector2(
+		clampf(blocked_rect.position.x, route_bounds.position.x, route_bounds.end.x),
+		clampf(blocked_rect.position.y, route_bounds.position.y, route_bounds.end.y)
+	)
+	var top_right := Vector2(
+		clampf(blocked_rect.end.x, route_bounds.position.x, route_bounds.end.x),
+		clampf(blocked_rect.position.y, route_bounds.position.y, route_bounds.end.y)
+	)
+	var bottom_right := Vector2(
+		clampf(blocked_rect.end.x, route_bounds.position.x, route_bounds.end.x),
+		clampf(blocked_rect.end.y, route_bounds.position.y, route_bounds.end.y)
+	)
+	var bottom_left := Vector2(
+		clampf(blocked_rect.position.x, route_bounds.position.x, route_bounds.end.x),
+		clampf(blocked_rect.end.y, route_bounds.position.y, route_bounds.end.y)
+	)
 	var candidates: Array[PackedVector2Array] = [
 		PackedVector2Array([top_left, top_right]),
 		PackedVector2Array([top_right, top_left]),
@@ -252,8 +300,6 @@ func build_obstacle_bypass_route(origin: Vector2, target: Vector2, clearance: fl
 	for route in candidates:
 		var first := route[0]
 		var second := route[1]
-		if not room_rect.grow(-clearance).has_point(first) or not room_rect.grow(-clearance).has_point(second):
-			continue
 		if not is_path_clear(origin, first, clearance):
 			continue
 		if not is_path_clear(first, second, clearance):
@@ -343,11 +389,9 @@ func _rebuild_collision() -> void:
 		return
 	for child in _collision_root.get_children():
 		child.free()
-	var thickness := 48.0
-	_add_collision_rect(Rect2(room_rect.position - Vector2(thickness, thickness), Vector2(room_rect.size.x + thickness * 2.0, thickness)))
-	_add_collision_rect(Rect2(Vector2(room_rect.position.x - thickness, room_rect.end.y), Vector2(room_rect.size.x + thickness * 2.0, thickness)))
-	_add_collision_rect(Rect2(Vector2(room_rect.position.x - thickness, room_rect.position.y), Vector2(thickness, room_rect.size.y)))
-	_add_collision_rect(Rect2(Vector2(room_rect.end.x, room_rect.position.y), Vector2(thickness, room_rect.size.y)))
+	# 外围墙贴图占据房间内部一圈；碰撞必须与这四段贴图使用完全相同的矩形。
+	for wall_rect in _boundary_wall_rects():
+		_add_collision_rect(wall_rect)
 	for obstacle in obstacle_rects:
 		_add_collision_rect(obstacle)
 
@@ -382,8 +426,8 @@ func _draw() -> void:
 		draw_rect(room_rect, Color("#64748b"), false, 22.0)
 	for obstacle_index in range(obstacle_rects.size()):
 		_draw_obstacle(obstacle_rects[obstacle_index], obstacle_index, has_wall_art)
-	var has_growth_circle := is_instance_valid(_workbench_sprite) and _workbench_sprite.sprite_frames != null and _workbench_sprite.sprite_frames.has_animation(&"growth")
-	var has_astral_circle := is_instance_valid(_skill_terminal_sprite) and _skill_terminal_sprite.sprite_frames != null and _skill_terminal_sprite.sprite_frames.has_animation(&"astral")
+	var has_growth_circle := _workbench_visual_valid
+	var has_astral_circle := _skill_terminal_visual_valid
 	if is_hub and not has_growth_circle:
 		_draw_workbench()
 	if is_hub and not has_astral_circle:

@@ -1,10 +1,11 @@
 class_name GrayboxEnemy
 extends CharacterBody2D
 
-const BLOOD_VISUAL_TEXTURE := preload("res://assets/enemies/animated/blood_monster_sheet.png")
-const BLOOD_SHEET_BUILDER := preload("res://scripts/utils/sprite_sheet_animation_builder.gd")
-const STATUS_EFFECT_VISUAL_SCRIPT := preload("res://scripts/effects/enemy_status_effect_visual.gd")
-const UI_FONT := preload("res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf")
+const STATUS_EFFECT_VISUAL_SCENE := preload("res://scenes/effects/enemy_status_effect.tscn")
+const UI_FONT := preload("res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf")
+const ANIMATION_VALIDATOR := preload("res://scripts/utils/authored_animation_validator.gd")
+const BLOOD_ENEMY_SCENE_PATH := "res://scenes/entities/enemy.tscn"
+const REQUIRED_BLOOD_ANIMATIONS: Array[StringName] = [&"idle", &"walk", &"attack", &"death"]
 
 signal defeated(enemy: GrayboxEnemy, drop_position: Vector2)
 signal damaged(enemy: GrayboxEnemy, amount: float, is_critical: bool, hit_position: Vector2)
@@ -34,24 +35,25 @@ var _burn_tick_timer := 0.0
 var _navigation_route := PackedVector2Array()
 var _navigation_goal := Vector2(INF, INF)
 var _status_effect_visual: EnemyStatusEffectVisual
+var _authored_visual_valid := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_sprite = get_node_or_null("VisualRoot/AnimatedSprite2D") as AnimatedSprite2D
 	_animation_player = get_node_or_null("VisualRoot/AnimationPlayer") as AnimationPlayer
-	if is_instance_valid(_sprite) and scene_file_path == "res://scenes/entities/enemy.tscn":
-		_sprite.sprite_frames = BLOOD_SHEET_BUILDER.build_from_rows(BLOOD_VISUAL_TEXTURE, [
-			{"name": &"idle", "speed": 5.0, "loop": true},
-			{"name": &"walk", "speed": 8.0, "loop": true},
-			{"name": &"attack", "speed": 8.0, "loop": false},
-			{"name": &"death", "speed": 7.0, "loop": false},
-		])
-		_play_visual_animation("idle", true)
-	_status_effect_visual = STATUS_EFFECT_VISUAL_SCRIPT.new() as EnemyStatusEffectVisual
+	if scene_file_path == BLOOD_ENEMY_SCENE_PATH:
+		_authored_visual_valid = _validate_authored_sprite_animations(REQUIRED_BLOOD_ANIMATIONS, "血怪")
+		if _authored_visual_valid:
+			_play_visual_animation("idle", true)
+	_status_effect_visual = STATUS_EFFECT_VISUAL_SCENE.instantiate() as EnemyStatusEffectVisual
 	_status_effect_visual.name = "StatusEffectVisual"
 	add_child(_status_effect_visual)
 	add_to_group("room_enemies")
+
+
+func _validate_authored_sprite_animations(required_animations: Array[StringName], owner_label: String) -> bool:
+	return ANIMATION_VALIDATOR.require_animations(_sprite, required_animations, owner_label)
 
 
 func configure(player: GrayboxPlayer, bounds: Rect2, room_number: int, elite: bool = false, config: Resource = null) -> void:
@@ -92,8 +94,11 @@ func _steer_around_obstacles(desired_direction: Vector2, clearance: float = 27.0
 	# 部分远程怪和岩浆怪只传入单位方向；把它延长为前方导航目标，避免长度1时漏掉墙壁。
 	var navigation_distance := look_ahead * 4.0 if desired_direction.length() <= 2.0 else desired_direction.length()
 	var target_position := global_position + desired * navigation_distance
-	target_position.x = clampf(target_position.x, room_bounds.position.x + clearance + 1.0, room_bounds.end.x - clearance - 1.0)
-	target_position.y = clampf(target_position.y, room_bounds.position.y + clearance + 1.0, room_bounds.end.y - clearance - 1.0)
+	# 导航目标也必须落在内侧墙体之后的可活动区域，否则单位方向追击会把边界
+	# 当成下一段路线目标，在墙边反复改变方向。
+	var navigation_bounds := room_environment.get_playable_rect(clearance).grow(-1.0)
+	target_position.x = clampf(target_position.x, navigation_bounds.position.x, navigation_bounds.end.x)
+	target_position.y = clampf(target_position.y, navigation_bounds.position.y, navigation_bounds.end.y)
 	if room_environment.is_path_clear(global_position, target_position, clearance):
 		_navigation_route.clear()
 		_navigation_goal = target_position
@@ -220,7 +225,7 @@ func _finish_death_animation() -> void:
 
 
 func _play_visual_animation(animation_name: String, force: bool = false) -> void:
-	if is_instance_valid(_sprite) and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(animation_name):
+	if _authored_visual_valid and is_instance_valid(_sprite) and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(animation_name):
 		if force or _visual_animation != animation_name:
 			_visual_animation = animation_name
 			_sprite.play(StringName(animation_name))
@@ -233,7 +238,7 @@ func _play_visual_animation(animation_name: String, force: bool = false) -> void
 
 
 func _animation_duration(animation_name: StringName) -> float:
-	if not is_instance_valid(_sprite) or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(animation_name):
+	if not _authored_visual_valid or not is_instance_valid(_sprite) or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(animation_name):
 		return 0.0
 	var frame_count := _sprite.sprite_frames.get_frame_count(animation_name)
 	var speed := _sprite.sprite_frames.get_animation_speed(animation_name)
@@ -241,7 +246,7 @@ func _animation_duration(animation_name: StringName) -> float:
 
 
 func _has_external_visual() -> bool:
-	return is_instance_valid(_sprite) and _sprite.sprite_frames != null and _sprite.sprite_frames.get_frame_count(_sprite.animation) > 0
+	return _authored_visual_valid and is_instance_valid(_sprite) and _sprite.visible
 
 
 func _update_external_sprite_feedback() -> void:

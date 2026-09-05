@@ -126,11 +126,11 @@ func _build_ui() -> void:
 	_set_offsets(_loadout_label, -480.0, 178.0, 480.0, 216.0)
 	PARCHMENT_UI_STYLE.style_label(_loadout_label, &"muted")
 
-	var previous := _make_button("← 左看 / Q\n上一个", Control.PRESET_CENTER, Vector4(-420.0, 228.0, -150.0, 300.0))
+	var previous := _make_button("【左看】\n上一个", Control.PRESET_CENTER, Vector4(-420.0, 228.0, -150.0, 300.0))
 	previous.pressed.connect(func(): navigate(-1))
-	var next := _make_button("右看 / E →\n下一个", Control.PRESET_CENTER, Vector4(150.0, 228.0, 420.0, 300.0))
+	var next := _make_button("【右看】\n下一个", Control.PRESET_CENTER, Vector4(150.0, 228.0, 420.0, 300.0))
 	next.pressed.connect(func(): navigate(1))
-	_confirm_button = _make_button("咬牙 / Space\n确认", Control.PRESET_CENTER, Vector4(-135.0, 228.0, 135.0, 300.0))
+	_confirm_button = _make_button("【咬牙】\n确认", Control.PRESET_CENTER, Vector4(-135.0, 228.0, 135.0, 300.0))
 	_confirm_button.pressed.connect(confirm_selection)
 
 	var close_button := Button.new()
@@ -189,7 +189,7 @@ func _refresh() -> void:
 		PARCHMENT_UI_STYLE.style_label(_cost_label, &"success")
 	else:
 		PARCHMENT_UI_STYLE.style_label(_cost_label, &"error")
-	_confirm_button.text = "咬牙 / Space\n%s" % _action_name(option_id)
+	_confirm_button.text = "【咬牙】\n%s" % _action_name(option_id)
 	_loadout_label.text = "技能的解锁、升级与左右槽配置，请站上初始房间中的星术法阵。"
 
 

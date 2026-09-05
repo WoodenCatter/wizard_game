@@ -28,8 +28,8 @@ func _run_checks() -> void:
 	blood.apply_burn(3.0, 2.0)
 	blood.apply_frost(0.7, 2.0)
 	var status_visual: Node = blood.get_node_or_null("StatusEffectVisual")
-	var burn_visual: AnimatedSprite2D = status_visual.get_node_or_null("Burn") as AnimatedSprite2D
-	var frost_visual: AnimatedSprite2D = status_visual.get_node_or_null("Frost") as AnimatedSprite2D
+	var burn_visual: AnimatedSprite2D = status_visual.get_node_or_null("VisualRoot/Burn") as AnimatedSprite2D
+	var frost_visual: AnimatedSprite2D = status_visual.get_node_or_null("VisualRoot/Frost") as AnimatedSprite2D
 	if burn_visual == null or frost_visual == null or not burn_visual.visible or not frost_visual.visible:
 		_fail("灼烧火苗或寒冰晶体动画没有显示在怪物脚下。")
 		return
@@ -37,7 +37,7 @@ func _run_checks() -> void:
 	main.room_obstacles.clear()
 	var no_obstacles: Array[Rect2] = []
 	main.room_visual.configure(main.room_rect, false, true, no_obstacles)
-	var archer: SkeletonArcherEnemy = main.enemies[2]
+	var archer: SkeletonArcherEnemy = main.enemies[1]
 	archer.global_position = main.room_rect.get_center() - Vector2(320.0, 0.0)
 	archer._begin_telegraph(Vector2.RIGHT)
 	var trace: Dictionary = main.room_visual.raycast_environment(
@@ -55,7 +55,7 @@ func _run_checks() -> void:
 	var projectile := projectile_scene.instantiate() as EnemyProjectile
 	main.add_child(projectile)
 	main.player.global_position = main.room_rect.get_center() + Vector2(320.0, 260.0)
-	var projectile_start := main.room_rect.get_center()
+	var projectile_start: Vector2 = main.room_rect.get_center()
 	projectile.configure(
 		EnemyProjectile.Kind.ARROW,
 		projectile_start,

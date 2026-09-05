@@ -1,9 +1,109 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://d07b77qfymryf"]
 
-[ext_resource type="Script" path="res://scripts/effects/player_weapon_projectile.gd" id="1_projectile"]
+[ext_resource type="Script" uid="uid://ce8y4y7foleg2" path="res://scripts/effects/player_weapon_projectile.gd" id="1_projectile"]
+[ext_resource type="Texture2D" uid="uid://7vobup14001g" path="res://assets/effects/weapons/stardust_projectile_sheet.png" id="2_o2yqd"]
 
-[node name="PlayerWeaponProjectile" type="Node2D"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_o2yqd"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(0, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_htq6g"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(256, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ppskv"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(512, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jpoki"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(768, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_n0nm6"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(1024, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wkijq"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(1280, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wqnn6"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(0, 256, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c62jm"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(256, 256, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_krbml"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(512, 256, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_35jug"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(768, 256, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y1ovo"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(1024, 256, 256, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2s4na"]
+atlas = ExtResource("2_o2yqd")
+region = Rect2(1280, 256, 256, 256)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_5hpea"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o2yqd")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_htq6g")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ppskv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jpoki")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_n0nm6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wkijq")
+}],
+"loop": 1,
+"name": &"fly",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wqnn6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c62jm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_krbml")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_35jug")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_y1ovo")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2s4na")
+}],
+"loop": 0,
+"name": &"impact",
+"speed": 14.0
+}]
+
+[node name="PlayerWeaponProjectile" type="Node2D" unique_id=2129518231]
 script = ExtResource("1_projectile")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=919982042]
 texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_5hpea")
+animation = &"impact"

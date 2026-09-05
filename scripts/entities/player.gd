@@ -1,40 +1,36 @@
 class_name GrayboxPlayer
 extends CharacterBody2D
 
-const WIZARD_BODY_SHEET := preload("res://assets/characters/mage/wizard_body_sheet_v3.png")
-const WIZARD_CAST_SHEET := preload("res://assets/characters/mage/wizard_cast_sheet_v4.png")
 const BUFF_RING_SHEET := preload("res://assets/effects/player_buff_rings.png")
-const BODY_COLUMN_COUNT := 4
-const CAST_COLUMN_COUNT := 8
+const ANIMATION_VALIDATOR := preload("res://scripts/utils/authored_animation_validator.gd")
+const REQUIRED_VISUAL_ANIMATIONS: Array[StringName] = [&"idle", &"walk", &"cast", &"death"]
 const BODY_SPRITE_SCALE := 0.30
-const STAFF_DISPLAY_HEIGHT := 86.0
+const STAFF_DISPLAY_HEIGHT := 68.0
 const STAFF_TIP_RATIO := 0.47
 const FRENZY_RING_CELL := Rect2(0.0, 0.0, 887.0, 887.0)
 const BLOODLUST_RING_CELL := Rect2(887.0, 0.0, 887.0, 887.0)
 
-# 坐标都以Player根节点为基准。新角色面向右侧，右手握点在每帧都单独校准；
-# 左向时对X坐标和法杖角度镜像，角色身体与法杖始终同步。
+# 坐标都以Player根节点为基准。角色面向右侧时，他的右手位于图片左侧，
+# 因此常规握点使用负X坐标；左向时再镜像，角色身体与法杖始终同步。
 const STAFF_HAND_ANCHORS := {
-	&"idle": [Vector2(19.5, -25.0), Vector2(19.5, -25.0), Vector2(19.5, -25.0), Vector2(19.5, -25.0)],
-	&"walk": [Vector2(19.5, -25.0), Vector2(19.5, -25.0), Vector2(19.5, -25.0), Vector2(19.5, -25.0)],
+	&"idle": [Vector2(-5.7, -18.7), Vector2(-5.9, -18.2), Vector2(-5.8, -18.0), Vector2(-6.1, -18.3)],
+	&"walk": [Vector2(-6.4, -17.8), Vector2(-6.0, -16.7), Vector2(-6.1, -16.5), Vector2(-5.3, -17.0)],
 	&"cast": [
-		Vector2(19.5, -25.0),
-		Vector2(6.0, -30.0),
-		Vector2(-17.5, -47.0),
-		Vector2(-17.0, -60.0),
-		Vector2(-9.5, -79.0),
-		Vector2(-13.5, -74.0),
-		Vector2(-3.0, -43.0),
-		Vector2(19.5, -25.0),
+		Vector2(-5.3, -22.6),
+		Vector2(-10.4, -35.3),
+		Vector2(-8.8, -43.7),
+		Vector2(-8.3, -48.9),
+		Vector2(-8.2, -50.2),
+		Vector2(-7.6, -43.8),
+		Vector2(-6.1, -31.1),
+		Vector2(-7.2, -20.4),
 	],
-	&"hit": [Vector2(19.5, -25.0)],
-	&"death": [Vector2(15.0, -24.0), Vector2(8.0, -12.0), Vector2(14.0, -9.0), Vector2(16.0, -8.0)],
+	&"death": [Vector2(-4.9, -19.8), Vector2(-4.9, -8.6), Vector2(-18.0, -5.7), Vector2(-18.5, -5.4)],
 }
 const STAFF_FRAME_ROTATIONS := {
 	&"idle": [0.04, 0.04, 0.04, 0.04],
 	&"walk": [0.04, 0.04, 0.04, 0.04],
 	&"cast": [0.04, 0.02, -0.02, -0.01, 0.0, 0.0, 0.02, 0.04],
-	&"hit": [0.04],
 	&"death": [0.28, 1.08, 1.48, 1.57],
 }
 
@@ -64,6 +60,8 @@ var _visual_animation := ""
 var _visual_lock_timer := 0.0
 var _frenzy_visible := false
 var _bloodlust_visible := false
+var _authored_visual_valid := false
+var _periodic_damage_cooldowns := {}
 
 
 func _ready() -> void:
@@ -84,6 +82,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_visual_lock_timer = maxf(0.0, _visual_lock_timer - delta)
+	_update_periodic_damage_cooldowns(delta)
 	if _dead:
 		velocity = Vector2.ZERO
 		return
@@ -123,8 +122,7 @@ func take_damage(amount: float) -> void:
 	if remaining_damage > 0.0:
 		health = maxf(0.0, health - remaining_damage)
 	_hit_flash = 0.16
-	_visual_lock_timer = 0.16
-	_play_visual_animation("hit", true)
+	# 受击只用红色闪烁反馈，不切换动作，也不打断行走或施法动画。
 	health_changed.emit(health, max_health)
 	queue_redraw()
 	if health <= 0.0:
@@ -134,6 +132,26 @@ func take_damage(amount: float) -> void:
 		died.emit()
 
 
+func try_take_periodic_damage(channel: StringName, amount: float, interval: float) -> bool:
+	if _dead or invulnerable or amount <= 0.0:
+		return false
+	if float(_periodic_damage_cooldowns.get(channel, 0.0)) > 0.0:
+		return false
+	# 同类持续伤害共用一个节拍；多个重叠毒圈同帧调用时只有第一个能够通过。
+	_periodic_damage_cooldowns[channel] = maxf(0.05, interval)
+	take_damage(amount)
+	return true
+
+
+func _update_periodic_damage_cooldowns(delta: float) -> void:
+	for channel in _periodic_damage_cooldowns.keys():
+		var remaining := float(_periodic_damage_cooldowns[channel]) - delta
+		if remaining <= 0.0:
+			_periodic_damage_cooldowns.erase(channel)
+		else:
+			_periodic_damage_cooldowns[channel] = remaining
+
+
 func set_damage_guard(callback: Callable) -> void:
 	damage_guard = callback
 
@@ -141,6 +159,7 @@ func set_damage_guard(callback: Callable) -> void:
 func restore_full_health() -> void:
 	_dead = false
 	_hit_flash = 0.0
+	_periodic_damage_cooldowns.clear()
 	health = max_health
 	clear_temporary_health()
 	if is_instance_valid(_sprite):
@@ -230,34 +249,14 @@ func get_staff_tip_global_position() -> Vector2:
 
 func _configure_body_animations() -> void:
 	if not is_instance_valid(_sprite):
+		_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "玩家魔法师")
 		return
 	_sprite.scale = Vector2.ONE * BODY_SPRITE_SCALE
 	_sprite.position = Vector2(0.0, -42.0)
-	var body_frames := SpriteSheetAnimationBuilder.build_from_rows(WIZARD_BODY_SHEET, [
-		{"name": &"idle", "speed": 3.5, "loop": true},
-		{"name": &"walk", "speed": 7.0, "loop": true},
-		{"name": &"cast", "speed": 10.0, "loop": false},
-		{"name": &"death", "speed": 5.0, "loop": false},
-	], BODY_COLUMN_COUNT)
-	# 待机、行走和死亡共用4×4身体图集；施法改用独立8帧条带，
-	# 既增加过渡帧，也避免为了施法帧数而复制其余动作。
-	body_frames.remove_animation(&"cast")
-	body_frames.add_animation(&"cast")
-	body_frames.set_animation_speed(&"cast", 10.0)
-	body_frames.set_animation_loop(&"cast", false)
-	var cast_cell_size := WIZARD_CAST_SHEET.get_size() / Vector2(float(CAST_COLUMN_COUNT), 1.0)
-	for column_index in range(CAST_COLUMN_COUNT):
-		var cast_frame := AtlasTexture.new()
-		cast_frame.atlas = WIZARD_CAST_SHEET
-		cast_frame.region = Rect2(Vector2(float(column_index) * cast_cell_size.x, 0.0), cast_cell_size)
-		body_frames.add_frame(&"cast", cast_frame)
-	_sprite.sprite_frames = body_frames
-	_sprite.sprite_frames.add_animation(&"hit")
-	_sprite.sprite_frames.set_animation_speed(&"hit", 1.0)
-	_sprite.sprite_frames.set_animation_loop(&"hit", false)
-	_sprite.sprite_frames.add_frame(&"hit", _sprite.sprite_frames.get_frame_texture(&"idle", 0))
-	_sprite.play(&"idle")
-	_visual_animation = "idle"
+	_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "玩家魔法师")
+	if _authored_visual_valid:
+		_sprite.play(&"idle")
+		_visual_animation = "idle"
 
 
 func _configure_buff_visuals() -> void:
@@ -301,7 +300,7 @@ func _update_weapon_attachment() -> void:
 
 
 func _play_visual_animation(animation_name: String, force: bool = false) -> void:
-	if is_instance_valid(_sprite) and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(animation_name):
+	if _authored_visual_valid and is_instance_valid(_sprite) and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(animation_name):
 		if force or _visual_animation != animation_name:
 			_visual_animation = animation_name
 			_sprite.play(StringName(animation_name))
@@ -315,7 +314,7 @@ func _play_visual_animation(animation_name: String, force: bool = false) -> void
 
 
 func _animation_duration(animation_name: StringName) -> float:
-	if not is_instance_valid(_sprite) or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(animation_name):
+	if not _authored_visual_valid or not is_instance_valid(_sprite) or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(animation_name):
 		return 0.0
 	var frame_count := _sprite.sprite_frames.get_frame_count(animation_name)
 	var speed := _sprite.sprite_frames.get_animation_speed(animation_name)
@@ -323,7 +322,7 @@ func _animation_duration(animation_name: StringName) -> float:
 
 
 func _has_external_visual() -> bool:
-	return is_instance_valid(_sprite) and _sprite.sprite_frames != null and _sprite.sprite_frames.get_frame_count(_sprite.animation) > 0
+	return _authored_visual_valid and is_instance_valid(_sprite) and _sprite.visible
 
 
 func _draw() -> void:

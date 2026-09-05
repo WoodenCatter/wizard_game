@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://o202suufngym"]
 
-[ext_resource type="Script" path="res://scripts/entities/weapon_pickup.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b0fxqls2mk6d3" path="res://scripts/entities/weapon_pickup.gd" id="1_script"]
 
-[node name="WeaponPickup" type="Node2D"]
+[node name="WeaponPickup" type="Node2D" unique_id=764934499]
 script = ExtResource("1_script")

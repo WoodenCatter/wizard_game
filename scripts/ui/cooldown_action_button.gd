@@ -1,10 +1,8 @@
 class_name CooldownActionButton
 extends Button
 
-const BUTTON_SHEET := preload("res://assets/ui/action_buttons_dark_sheet.png")
-const UI_FONT := preload("res://assets/fonts/MaShanZheng/MaShanZheng-Regular.ttf")
+const UI_FONT := preload("res://assets/fonts/LXGWZhenKai/LXGWZhenKaiGB-Regular.ttf")
 
-var _frame_texture: AtlasTexture
 var _accent_color := Color("#73ddff")
 var _ready_ratio := 1.0
 var _active := false
@@ -23,23 +21,19 @@ func _ready() -> void:
 	_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_label.add_theme_constant_override("line_spacing", 5)
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.add_theme_font_override("font", UI_FONT)
 	_label.add_theme_font_size_override("font_size", 18)
-	_label.add_theme_color_override("font_color", Color("#fff1cf"))
+	_label.add_theme_color_override("font_color", Color("#f6f0df"))
 	_label.add_theme_color_override("font_outline_color", Color(0.025, 0.035, 0.07, 0.96))
-	_label.add_theme_constant_override("outline_size", 4)
+	_label.add_theme_constant_override("outline_size", 2)
 	add_child(_label)
 	queue_redraw()
 
 
-func configure_skin(frame_index: int, accent_color: Color) -> void:
+func configure_skin(_frame_index: int, accent_color: Color) -> void:
 	_accent_color = accent_color
-	_frame_texture = AtlasTexture.new()
-	_frame_texture.atlas = BUTTON_SHEET
-	# 图像生成的三枚按钮各占一个724像素方格。略裁掉方格透明边，
-	# 再缩放到平板按钮尺寸，能够保留外框而不让按钮显得太小。
-	_frame_texture.region = Rect2(float(clampi(frame_index, 0, 2) * 724 + 8), 24.0, 708.0, 684.0)
 	queue_redraw()
 
 
@@ -65,9 +59,19 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if _frame_texture != null:
-		draw_texture_rect(_frame_texture, Rect2(Vector2.ZERO, size), false)
-	var inner := Rect2(size.x * 0.115, size.y * 0.22, size.x * 0.77, size.y * 0.56)
+	# 与设置页一致的干净深色框。三个动作仅靠边框色区分，避免花纹压住文字。
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("#111725") if not button_pressed else Color("#1a2436")
+	if is_hovered():
+		frame.bg_color = frame.bg_color.lightened(0.06)
+	frame.border_color = Color(_accent_color, 0.90)
+	frame.set_border_width_all(3)
+	frame.corner_radius_top_left = 10
+	frame.corner_radius_top_right = 10
+	frame.corner_radius_bottom_left = 10
+	frame.corner_radius_bottom_right = 10
+	draw_style_box(frame, Rect2(Vector2(1.0, 1.0), size - Vector2(2.0, 2.0)))
+	var inner := Rect2(6.0, 6.0, maxf(0.0, size.x - 12.0), maxf(0.0, size.y - 12.0))
 	var ready_height := inner.size.y * _ready_ratio
 	var dark_height := inner.size.y - ready_height
 	if dark_height > 0.5:
@@ -78,7 +82,7 @@ func _draw() -> void:
 			Vector2(inner.size.x, ready_height)
 		)
 		var active_pulse := 0.40 + sin(Time.get_ticks_msec() * 0.008) * 0.08
-		draw_rect(fill_rect, Color(_accent_color, active_pulse if _active else 0.26), true)
+		draw_rect(fill_rect, Color(_accent_color, active_pulse if _active else 0.20), true)
 	if _ready_ratio > 0.0 and _ready_ratio < 1.0:
 		var water_y := inner.end.y - ready_height
 		draw_line(Vector2(inner.position.x, water_y), Vector2(inner.end.x, water_y), Color(_accent_color, 0.82), 2.0)
