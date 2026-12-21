@@ -14,6 +14,7 @@ var tick_interval := 0.5
 var target: GrayboxPlayer
 var _elapsed := 0.0
 var _configured := false
+var _landed := false
 
 @onready var _sprite: Sprite2D = $Bottle
 
@@ -22,6 +23,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	z_index = 5
 	add_to_group("combat_effects")
+	add_to_group("poison_bottle_projectiles")
+	# The scene must never expose its authoring-time Sprite2D before configure().
+	# A partially-created projectile used to leave a lone upright bottle at the
+	# world origin when its spawning sequence was interrupted.
+	_set_bottle_visible(_configured)
+	call_deferred("_discard_if_unconfigured")
 	queue_redraw()
 
 
@@ -35,6 +42,8 @@ func configure(
 		damage_interval: float,
 		target_player: GrayboxPlayer
 ) -> void:
+	_elapsed = 0.0
+	_landed = false
 	start_position = world_start
 	landing_position = world_landing
 	flight_duration = maxf(0.1, duration)
@@ -45,11 +54,16 @@ func configure(
 	target = target_player
 	global_position = start_position
 	_configured = true
+	if is_instance_valid(_sprite):
+		_sprite.position = Vector2.ZERO
+		_sprite.rotation = 0.0
+	_set_bottle_visible(true)
+	set_process(true)
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
-	if not _configured:
+	if not _configured or _landed or is_queued_for_deletion():
 		return
 	_elapsed = minf(flight_duration, _elapsed + delta)
 	var progress := clampf(_elapsed / flight_duration, 0.0, 1.0)
@@ -63,9 +77,18 @@ func _process(delta: float) -> void:
 
 
 func _land() -> void:
+	if _landed or is_queued_for_deletion():
+		return
+	_landed = true
 	_configured = false
+	set_process(false)
+	_set_bottle_visible(false)
 	var pool := POISON_POOL_SCENE.instantiate() as PoisonPool
-	get_parent().add_child(pool)
+	var world_parent := get_parent()
+	if not is_instance_valid(world_parent):
+		queue_free()
+		return
+	world_parent.add_child(pool)
 	pool.configure(
 		landing_position,
 		pool_radius,
@@ -75,6 +98,16 @@ func _land() -> void:
 		target
 	)
 	queue_free()
+
+
+func _discard_if_unconfigured() -> void:
+	if not _configured and not _landed and not is_queued_for_deletion():
+		queue_free()
+
+
+func _set_bottle_visible(value: bool) -> void:
+	if is_instance_valid(_sprite):
+		_sprite.visible = value
 
 
 func _draw() -> void:

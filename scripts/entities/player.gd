@@ -7,31 +7,28 @@ const REQUIRED_VISUAL_ANIMATIONS: Array[StringName] = [&"idle", &"walk", &"cast"
 const BODY_SPRITE_SCALE := 0.30
 const STAFF_DISPLAY_HEIGHT := 68.0
 const STAFF_TIP_RATIO := 0.47
+const STAFF_GRIP_OFFSET_FROM_CENTER := Vector2(0.0, 14.0)
 const FRENZY_RING_CELL := Rect2(0.0, 0.0, 887.0, 887.0)
 const BLOODLUST_RING_CELL := Rect2(887.0, 0.0, 887.0, 887.0)
 
-# 坐标都以Player根节点为基准。角色面向右侧时，他的右手位于图片左侧，
-# 因此常规握点使用负X坐标；左向时再镜像，角色身体与法杖始终同步。
-const STAFF_HAND_ANCHORS := {
-	&"idle": [Vector2(-5.7, -18.7), Vector2(-5.9, -18.2), Vector2(-5.8, -18.0), Vector2(-6.1, -18.3)],
-	&"walk": [Vector2(-6.4, -17.8), Vector2(-6.0, -16.7), Vector2(-6.1, -16.5), Vector2(-5.3, -17.0)],
+# 坐标是每一帧中触手卷曲处的握持点，均以Player根节点为基准。
+# 法杖位于史莱姆下层，触手会自然遮住握持位置；角色转向时两者一起水平镜像。
+const STAFF_GRIP_ANCHORS := {
+	&"idle": [Vector2(-23.4, -27.0), Vector2(-23.7, -26.1), Vector2(-24.6, -26.4), Vector2(-24.0, -27.0)],
+	&"walk": [Vector2(-24.0, -27.3), Vector2(-24.0, -26.1), Vector2(-25.5, -27.0), Vector2(-24.0, -26.7)],
 	&"cast": [
-		Vector2(-5.3, -22.6),
-		Vector2(-10.4, -35.3),
-		Vector2(-8.8, -43.7),
-		Vector2(-8.3, -48.9),
-		Vector2(-8.2, -50.2),
-		Vector2(-7.6, -43.8),
-		Vector2(-6.1, -31.1),
-		Vector2(-7.2, -20.4),
+		Vector2(-23.4, -27.3),
+		Vector2(-21.0, -62.7),
+		Vector2(24.3, -33.0),
+		Vector2(-24.3, -26.4),
 	],
-	&"death": [Vector2(-4.9, -19.8), Vector2(-4.9, -8.6), Vector2(-18.0, -5.7), Vector2(-18.5, -5.4)],
+	&"death": [Vector2(-23.4, -27.0), Vector2(-23.7, -28.0), Vector2(-24.0, -13.0), Vector2(-31.0, -5.0)],
 }
 const STAFF_FRAME_ROTATIONS := {
-	&"idle": [0.04, 0.04, 0.04, 0.04],
-	&"walk": [0.04, 0.04, 0.04, 0.04],
-	&"cast": [0.04, 0.02, -0.02, -0.01, 0.0, 0.0, 0.02, 0.04],
-	&"death": [0.28, 1.08, 1.48, 1.57],
+	&"idle": [-0.04, -0.02, 0.02, -0.02],
+	&"walk": [-0.12, -0.02, 0.10, -0.04],
+	&"cast": [-0.08, -0.18, 0.78, -0.04],
+	&"death": [-0.04, -0.38, -1.02, -1.48],
 }
 
 signal health_changed(current: float, maximum: float)
@@ -56,6 +53,11 @@ var _animation_player: AnimationPlayer
 var _weapon_sprite: Sprite2D
 var _frenzy_ring: Sprite2D
 var _bloodlust_ring: Sprite2D
+var _idle_collision_shapes: Array[CollisionShape2D] = []
+var _walk_collision_shapes: Array[CollisionShape2D] = []
+var _all_collision_shapes: Array[CollisionShape2D] = []
+var _collision_base_positions := {}
+var _collision_base_rotations := {}
 var _visual_animation := ""
 var _visual_lock_timer := 0.0
 var _frenzy_visible := false
@@ -71,11 +73,12 @@ func _ready() -> void:
 	_weapon_sprite = get_node_or_null("WeaponVisual") as Sprite2D
 	_frenzy_ring = get_node_or_null("BuffVisuals/FrenzyRing") as Sprite2D
 	_bloodlust_ring = get_node_or_null("BuffVisuals/BloodlustRing") as Sprite2D
+	_configure_body_collision_shapes()
 	_configure_body_animations()
 	_configure_buff_visuals()
 	if is_instance_valid(_sprite):
 		_sprite.frame_changed.connect(_update_weapon_attachment)
-		_sprite.animation_changed.connect(_update_weapon_attachment)
+		_sprite.animation_changed.connect(_on_sprite_animation_changed)
 	_update_weapon_attachment()
 	queue_redraw()
 
@@ -92,8 +95,11 @@ func _physics_process(delta: float) -> void:
 	global_position.x = clampf(global_position.x, room_bounds.position.x + 24.0, room_bounds.end.x - 24.0)
 	global_position.y = clampf(global_position.y, room_bounds.position.y + 24.0, room_bounds.end.y - 24.0)
 	if is_instance_valid(_sprite) and velocity.length() > 1.0:
-		_sprite.flip_h = velocity.x < 0.0
-		_update_weapon_attachment()
+		var face_left := velocity.x < 0.0
+		if _sprite.flip_h != face_left:
+			_sprite.flip_h = face_left
+			_sync_collision_facing()
+			_update_weapon_attachment()
 	if _visual_lock_timer <= 0.0:
 		_play_visual_animation("walk" if velocity.length() > 1.0 else "idle")
 
@@ -247,16 +253,83 @@ func get_staff_tip_global_position() -> Vector2:
 	return to_global(Vector2(-24.0 if facing_left else 24.0, -18.0))
 
 
+func get_active_collision_center_global_position() -> Vector2:
+	var center_sum := Vector2.ZERO
+	var active_count := 0
+	for collision_shape in _all_collision_shapes:
+		if is_instance_valid(collision_shape) and not collision_shape.disabled and collision_shape.shape != null:
+			center_sum += collision_shape.global_position
+			active_count += 1
+	return center_sum / float(active_count) if active_count > 0 else global_position
+
+
+func _configure_body_collision_shapes() -> void:
+	_idle_collision_shapes.clear()
+	_walk_collision_shapes.clear()
+	_all_collision_shapes.clear()
+	_collision_base_positions.clear()
+	_collision_base_rotations.clear()
+	for child_node in get_children():
+		var collision_shape := child_node as CollisionShape2D
+		if collision_shape == null:
+			continue
+		_all_collision_shapes.append(collision_shape)
+		var instance_id := collision_shape.get_instance_id()
+		_collision_base_positions[instance_id] = collision_shape.position
+		_collision_base_rotations[instance_id] = collision_shape.rotation
+		var collision_name := String(collision_shape.name)
+		if collision_name.begins_with("CollisionShape2D_idle"):
+			_idle_collision_shapes.append(collision_shape)
+		elif collision_name.begins_with("CollisionShape2D_walk"):
+			_walk_collision_shapes.append(collision_shape)
+	if _idle_collision_shapes.is_empty() and not _all_collision_shapes.is_empty():
+		_idle_collision_shapes.append(_all_collision_shapes[0])
+	_sync_collision_facing()
+	_sync_collision_shapes_for_animation(&"idle")
+
+
+func _sync_collision_shapes_for_animation(animation_name: StringName) -> void:
+	var use_walk_shapes := animation_name == &"walk" and not _walk_collision_shapes.is_empty()
+	var disable_all := animation_name == &"death"
+	for collision_shape in _all_collision_shapes:
+		if not is_instance_valid(collision_shape):
+			continue
+		var should_enable := false
+		if not disable_all:
+			should_enable = collision_shape in _walk_collision_shapes if use_walk_shapes else collision_shape in _idle_collision_shapes
+		collision_shape.disabled = not should_enable
+
+
+func _sync_collision_facing() -> void:
+	var facing_left := is_instance_valid(_sprite) and _sprite.flip_h
+	for collision_shape in _all_collision_shapes:
+		if not is_instance_valid(collision_shape):
+			continue
+		var instance_id := collision_shape.get_instance_id()
+		var base_position: Vector2 = _collision_base_positions.get(instance_id, collision_shape.position)
+		var base_rotation := float(_collision_base_rotations.get(instance_id, collision_shape.rotation))
+		collision_shape.position = Vector2(-base_position.x if facing_left else base_position.x, base_position.y)
+		collision_shape.rotation = -base_rotation if facing_left else base_rotation
+
+
+func _on_sprite_animation_changed() -> void:
+	if not is_instance_valid(_sprite):
+		return
+	_sync_collision_shapes_for_animation(_sprite.animation)
+	_update_weapon_attachment()
+
+
 func _configure_body_animations() -> void:
 	if not is_instance_valid(_sprite):
-		_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "玩家魔法师")
+		_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "玩家史莱姆")
 		return
 	_sprite.scale = Vector2.ONE * BODY_SPRITE_SCALE
 	_sprite.position = Vector2(0.0, -42.0)
-	_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "玩家魔法师")
+	_authored_visual_valid = ANIMATION_VALIDATOR.require_animations(_sprite, REQUIRED_VISUAL_ANIMATIONS, "玩家史莱姆")
 	if _authored_visual_valid:
 		_sprite.play(&"idle")
 		_visual_animation = "idle"
+		_sync_collision_shapes_for_animation(&"idle")
 
 
 func _configure_buff_visuals() -> void:
@@ -286,20 +359,21 @@ func _update_weapon_attachment() -> void:
 	if not is_instance_valid(_weapon_sprite) or not is_instance_valid(_sprite):
 		return
 	var animation := _sprite.animation
-	var anchors: Array = STAFF_HAND_ANCHORS.get(animation, STAFF_HAND_ANCHORS[&"idle"])
+	var anchors: Array = STAFF_GRIP_ANCHORS.get(animation, STAFF_GRIP_ANCHORS[&"idle"])
 	var rotations: Array = STAFF_FRAME_ROTATIONS.get(animation, STAFF_FRAME_ROTATIONS[&"idle"])
 	var frame_index := clampi(_sprite.frame, 0, anchors.size() - 1)
-	var anchor: Vector2 = anchors[frame_index]
+	var grip_anchor: Vector2 = anchors[frame_index]
 	var frame_rotation := float(rotations[clampi(frame_index, 0, rotations.size() - 1)])
 	if _sprite.flip_h:
-		anchor.x = -anchor.x
+		grip_anchor.x = -grip_anchor.x
 		frame_rotation = -frame_rotation
-	_weapon_sprite.position = anchor
+	_weapon_sprite.position = grip_anchor - STAFF_GRIP_OFFSET_FROM_CENTER.rotated(frame_rotation)
 	_weapon_sprite.rotation = frame_rotation
 	_weapon_sprite.flip_h = _sprite.flip_h
 
 
 func _play_visual_animation(animation_name: String, force: bool = false) -> void:
+	_sync_collision_shapes_for_animation(StringName(animation_name))
 	if _authored_visual_valid and is_instance_valid(_sprite) and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(animation_name):
 		if force or _visual_animation != animation_name:
 			_visual_animation = animation_name
@@ -332,7 +406,7 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, 38.0, Color("#8deeff"), false, 4.0, true)
 		_draw_temporary_health()
 		return
-	# 无素材灰盒魔法师：影子、斗篷、头部和法杖。
+	# 无素材时保留简单的灰盒玩家，便于发现资源缺失。
 	draw_ellipse(Vector2(0.0, 18.0), 23.0, 9.0, Color(0.0, 0.0, 0.0, 0.32))
 	var robe_color := Color("#fff4c7") if _hit_flash > 0.0 else Color("#5b7cfa")
 	draw_colored_polygon(PackedVector2Array([Vector2(-20.0, 22.0), Vector2(20.0, 22.0), Vector2(12.0, -6.0), Vector2(-12.0, -6.0)]), robe_color)

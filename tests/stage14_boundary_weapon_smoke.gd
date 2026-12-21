@@ -22,8 +22,8 @@ func _run_checks() -> void:
 	player_sprite.flip_h = false
 	main.player._update_weapon_attachment()
 	var raw_tip: Vector2 = main.player.get_staff_tip_global_position()
-	# 新魔法师右手在图片左侧，法杖尖端主要位于角色上方。墙体放在尖端
-	# 的外侧，避免旧测试用的右侧竖墙反而覆盖玩家本体。
+	# 史莱姆的法杖插在身体左上方，法杖尖端主要位于角色上方。墙体放在
+	# 尖端外侧，避免旧测试用的右侧竖墙反而覆盖玩家本体。
 	var blocking_wall := Rect2(raw_tip + Vector2(-70.0, -67.0), Vector2(140.0, 70.0))
 	var test_obstacles: Array[Rect2] = [blocking_wall]
 	main.room_obstacles = test_obstacles

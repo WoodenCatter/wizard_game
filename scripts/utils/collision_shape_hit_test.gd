@@ -11,8 +11,11 @@ static func intersect_node_segment(
 	if not is_instance_valid(body):
 		return _miss(segment_end)
 
-	var collision_shape := body.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if not is_instance_valid(collision_shape) or collision_shape.disabled or collision_shape.shape == null:
+	var collision_shapes := _get_collision_shapes(body)
+	var active_shapes: Array[CollisionShape2D] = collision_shapes.active
+	if active_shapes.is_empty():
+		if bool(collision_shapes.found_any):
+			return _miss(segment_end)
 		return _intersect_circle(
 			segment_start,
 			segment_end,
@@ -20,7 +23,28 @@ static func intersect_node_segment(
 			projectile_radius + fallback_radius
 		)
 
-	# 在碰撞节点的局部坐标里计算，节点的偏移和旋转会自动生效。
+	var closest_hit := _miss(segment_end)
+	for collision_shape in active_shapes:
+		var shape_hit := _intersect_shape_segment(
+			collision_shape,
+			segment_start,
+			segment_end,
+			projectile_radius,
+			fallback_radius
+		)
+		if bool(shape_hit.get("hit", false)) and float(shape_hit.get("along", INF)) < float(closest_hit.get("along", INF)):
+			closest_hit = shape_hit
+	return closest_hit
+
+
+static func _intersect_shape_segment(
+		collision_shape: CollisionShape2D,
+		segment_start: Vector2,
+		segment_end: Vector2,
+		projectile_radius: float,
+		fallback_radius: float
+) -> Dictionary:
+	# 在每个碰撞节点的局部坐标里计算，节点的偏移、旋转和缩放都会自动生效。
 	var local_start := collision_shape.to_local(segment_start)
 	var local_end := collision_shape.to_local(segment_end)
 	var scale_x := collision_shape.global_transform.x.length()
@@ -72,10 +96,24 @@ static func overlaps_node_circle(
 ) -> bool:
 	if not is_instance_valid(body):
 		return false
-	var collision_shape := body.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if not is_instance_valid(collision_shape) or collision_shape.disabled or collision_shape.shape == null:
+	var collision_shapes := _get_collision_shapes(body)
+	var active_shapes: Array[CollisionShape2D] = collision_shapes.active
+	if active_shapes.is_empty():
+		if bool(collision_shapes.found_any):
+			return false
 		return body.global_position.distance_to(circle_center) <= circle_radius + fallback_radius
+	for collision_shape in active_shapes:
+		if _shape_overlaps_circle(collision_shape, circle_center, circle_radius, fallback_radius):
+			return true
+	return false
 
+
+static func _shape_overlaps_circle(
+		collision_shape: CollisionShape2D,
+		circle_center: Vector2,
+		circle_radius: float,
+		fallback_radius: float
+) -> bool:
 	var local_center := collision_shape.to_local(circle_center)
 	var scale_x := collision_shape.global_transform.x.length()
 	var scale_y := collision_shape.global_transform.y.length()
@@ -101,6 +139,22 @@ static func overlaps_node_circle(
 		)
 		return local_center.distance_to(closest) <= local_circle_radius
 	return collision_shape.global_position.distance_to(circle_center) <= circle_radius + fallback_radius
+
+
+static func _get_collision_shapes(body: Node2D) -> Dictionary:
+	var active_shapes: Array[CollisionShape2D] = []
+	var found_any := false
+	for child_node in body.get_children():
+		var collision_shape := child_node as CollisionShape2D
+		if collision_shape == null:
+			continue
+		found_any = true
+		if not collision_shape.disabled and collision_shape.shape != null:
+			active_shapes.append(collision_shape)
+	return {
+		"active": active_shapes,
+		"found_any": found_any,
+	}
 
 
 static func _intersect_circle(

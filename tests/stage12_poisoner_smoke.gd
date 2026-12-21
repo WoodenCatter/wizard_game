@@ -9,7 +9,8 @@ func _run_checks() -> void:
 	var main_scene := load("res://scenes/main.tscn") as PackedScene
 	var poisoner_scene := load("res://scenes/entities/poisoner_enemy.tscn") as PackedScene
 	var poison_pool_scene := load("res://scenes/effects/poison_pool.tscn") as PackedScene
-	if main_scene == null or poisoner_scene == null or poison_pool_scene == null:
+	var poison_bottle_scene := load("res://scenes/effects/poison_bottle_projectile.tscn") as PackedScene
+	if main_scene == null or poisoner_scene == null or poison_pool_scene == null or poison_bottle_scene == null:
 		_fail("毒师、毒圈或主场景无法加载。")
 		return
 
@@ -48,6 +49,10 @@ func _run_checks() -> void:
 				_fail("精英毒师同一轮毒瓶落点仍存在大范围重叠。")
 				return
 	await create_timer(PoisonerEnemy.BOTTLE_FLIGHT_DURATION + 0.08, false).timeout
+	for effect in get_nodes_in_group("poison_bottle_projectiles"):
+		if is_instance_valid(effect):
+			_fail("毒瓶落地后仍残留了静态瓶子节点。")
+			return
 	var landed_pools := get_nodes_in_group("poison_pools")
 	if landed_pools.is_empty():
 		_fail("毒瓶飞行约1秒后没有生成毒圈。")
@@ -74,6 +79,18 @@ func _run_checks() -> void:
 	pool_b._process(0.2)
 	if not is_equal_approx(health_before - main.player.health, 1.25):
 		_fail("两个重叠毒圈在同一伤害节拍内发生了叠加扣血。")
+		return
+
+	var orphan_bottle := poison_bottle_scene.instantiate() as PoisonBottleProjectile
+	main.add_child(orphan_bottle)
+	var orphan_sprite := orphan_bottle.get_node_or_null("Bottle") as Sprite2D
+	if orphan_sprite == null or orphan_sprite.visible:
+		_fail("未配置的毒瓶场景会在世界原点显示贴图。")
+		return
+	await process_frame
+	await process_frame
+	if is_instance_valid(orphan_bottle):
+		_fail("未完成配置的毒瓶实例没有自动清理。")
 		return
 
 	print("STAGE12_POISONER_SMOKE_TEST_OK")

@@ -1,53 +1,59 @@
-# Godot import cache and local editor data
+# Godot 4 — keep project.godot, export_presets.cfg, *.uid and *.import sidecars.
+# These two directories contain regenerated imports and editor state.
 /.godot/
 /.import/
 /export_templates/
 /text_editor_themes/
 export.cfg
+export_credentials.cfg
 
-# Keep source-side *.import settings and *.uid files in Git. They preserve
-# authored import options and stable Godot resource identifiers.
-
-# Local cleanup archive (recoverable files not used by the current game)
+# Local archives, captures and test output. Curated media in docs/ stays visible.
 /archive/
-
-# Exported games, screenshots and packages
-/builds/
 /artifacts/
 /screenshots/
 /test-results/
-*.apk
-*.aab
-*.pck
+/user_data/
+/save_v1.json
 
-# Godot-generated Android project
+# Exported packages and generated Android build template
 /android/
+/builds/
+/dist/
+/exports/
+*.pck
+*.apk
+*.apks
+*.aab
+*.obb
+*.idsig
 
-# Android/Gradle build caches and machine-local configuration
-**/.gradle/
-**/.kotlin/
-**/build/
-**/.cxx/
-**/.externalNativeBuild/
-**/local.properties
+# Android Studio, Gradle and local SDK settings
+.gradle/
+.kotlin/
+build/
+.cxx/
+.externalNativeBuild/
+local.properties
 *.iml
 
-# Signing material and local secrets
+# Signing keys, private configuration and environment variables
 *.jks
 *.keystore
 *.p12
+*.pfx
 *.pem
 *.key
 keystore.properties
+signing.properties
 secrets.properties
 .env
 .env.*
 !.env.example
 
 # IDE and operating-system files
-/.idea/
-/.vscode/
-/.vs/
+.idea/
+.vscode/
+.vs/
 /.codex/
 /.agents/
 .classpath
@@ -57,14 +63,18 @@ secrets.properties
 Thumbs.db
 Desktop.ini
 
-# Tool-script caches
+# Art-tool scratch files and script caches
+*.psd~
+*.kra~
 __pycache__/
 *.py[cod]
+.venv/
+.pytest_cache/
 
 # Logs, crash dumps and temporary files
 *.log
 *.tmp
 *.bak
 *.dmp
-hs_err_pid*.log
-godot_crash*.log
+*.stackdump
+*.swp

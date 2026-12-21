@@ -1,8 +1,6 @@
-# 魔法师游戏与 inputds 的集成说明
+# Wizard Game 与 inputds 的 Android 集成
 
-## 一句话概括
-
-`inputds` 负责连接耳机、接收脑电数据并完成动作识别；Godot 游戏只接收“左看、右看、咬牙”三个已经分类完成的动作。两者最终由 Gradle 打进同一个 APK。
+`inputds` 负责连接耳机、接收脑电数据并完成动作识别。Godot 游戏接收“左看、右看、咬牙”三个已经分类完成的动作。两者最终由 Gradle 打进同一个 APK。宿主工程单独维护，本仓库提供游戏内容、Godot 侧接口与导出脚本。
 
 ## AAR 与 PCK 分别是什么
 
@@ -31,15 +29,15 @@ HeadsetBridge → InputRouter
 1. `BciController` 使用 inputds 原有的蓝牙和识别流程得到 `ControlSignal`。
 2. 游戏运行时，`WizardGameInputBus` 将动作交给游戏；游戏未运行时，动作仍由输入法主页、迷宫等原有模块处理。
 3. `InputDsGameBridgePlugin` 把 Kotlin 枚举转换成稳定的语义动作：`look_left`、`look_right`、`clench`。
-4. 插件通过 Godot 信号传递一段 JSON。JSON 还带有动作编号、置信度、时间和事件 ID，便于过滤低置信度或重复事件。
+4. 插件通过 Godot 信号传递[动作 JSON](headset_plugin_contract.md)。宿主已经筛选了识别结果，当前 `confidence` 是占位值。游戏只按事件 ID 去重，不再按置信度过滤。
 5. Godot 中的 `HeadsetBridge` 只监听最终动作，不连接蓝牙、不处理原始脑电波，也不运行分类模型。
-6. `InputRouter` 将耳机动作和屏幕测试按钮统一成相同的游戏输入，所以游戏逻辑不需要区分动作来自耳机还是触摸屏。
+6. `InputRouter` 将耳机、触屏按钮和键盘产生的三个动作统一分发给游戏。连续移动由轮盘或方向键单独提供。
 
 ## 为什么采用这种分工
 
 - 耳机协议、采集与模型都集中在 inputds，避免在 Godot 中复制一套复杂且容易失配的代码。
-- 游戏只依赖三个稳定动作接口；以后学长更新模型，只要动作名称不变，游戏通常不需要修改。
-- 原始脑电数据不会进入游戏逻辑，模块边界更清晰，也更便于调试和汇报。
+- 只要动作协议保持兼容，宿主更新识别模型时通常不需要修改游戏。
+- 可以用[模拟事件](../tests/stage4_smoke.gd)单独验证游戏端的去重与菜单响应，无需原始脑电数据。
 - 没有耳机时，Godot 的轮盘和三个触屏按钮仍可正常测试游戏。
 
 ## Android 中如何启动游戏
@@ -49,31 +47,24 @@ inputds 主界面的“魔法师游戏”位于“迷宫游戏”和“音乐”
 1. `MainActivity` 启动 `WizardGameActivity`。
 2. `WizardGameActivity` 创建 Godot 引擎，并用 `--main-pack res://wizard_game.pck` 指定游戏内容包。
 3. Activity 注册 `InputDsGameBridgePlugin`，使 Godot 能发现名为 `InputDsGameBridge` 的宿主接口。
-4. 游戏结束或选择“返回输入法主界面”时，插件关闭游戏 Activity，回到 inputds 主界面。
+4. 用户在暂停菜单选择“退出游戏”时，插件关闭游戏 Activity，回到 inputds 主界面。
 
 它在界面上是一个独立模块，在安装和发布上仍是同一个应用、同一个 APK。
 
 ## 游戏更新流程
 
-大部分游戏更新不需要修改 inputds 源码：
+先确认宿主已经接入匹配版本的 Godot AAR、游戏 Activity 和动作桥。用 Godot 4.7.1 导入游戏项目，安装对应的 Android 导出模板，保留 [Android Debug 导出预设](../export_presets.cfg)。
 
-1. 在 Godot 工程中制作并测试游戏。
-2. 运行 `tools/export_wizard_game.ps1`。
-3. 脚本将当前游戏导出到 `inputds/app/src/main/assets/wizard_game.pck`。
-4. 在 inputds 中运行 Gradle `assembleDebug` 或使用 Android Studio 构建 APK。
-5. 将新 APK 安装到平板测试。
+从游戏项目根目录打开 PowerShell，按实际位置替换示例中的两个路径。执行[脚本](../tools/export_wizard_game.ps1)会更新宿主目录下的 `app/src/main/assets/wizard_game.pck`。
 
-只有以下情况通常需要修改宿主代码：
+```powershell
+.\tools\export_wizard_game.ps1 -GodotConsole "C:\Godot\Godot_v4.7.1-stable_win64_console.exe" -InputDsProject "..\inputds"
+```
 
-- 新增“左看、右看、咬牙”之外的动作类型；
-- 更换 Godot 大版本，导致 AAR 接口发生变化；
-- 需要让游戏读取原始波形或训练数据，而不只是最终识别动作。
+导出成功后，在宿主项目根目录执行 `.\gradlew.bat assembleDebug` 或使用 Android Studio 构建。更新游戏内容时要重新导出 PCK，再构建宿主 APK。
 
-## 当前构建验证
+## 验证集成
 
-- Godot 版本：4.7.1
-- 目标 ABI：ARM64 (`arm64-v8a`)
-- 游戏 PCK：约 29.04 MiB
-- 调试 APK：约 151.10 MiB
-- APK 已确认包含 `assets/wizard_game.pck` 和 `lib/arm64-v8a/libgodot_android.so`
-- inputds 单元测试与 `assembleDebug` 均已通过
+1. 用 APK Analyzer 查看 APK，对 ARM64 构建检查 `assets/wizard_game.pck` 和 `lib/arm64-v8a/libgodot_android.so`。
+2. 从宿主主页进入游戏，先用触屏完成引导和一次房间切换，验证资源与游戏逻辑。
+3. 在宿主连接耳机，再检查左右动作能否导航、咬牙能否确认，以及退出游戏后宿主能否重新接收动作。

@@ -1,4 +1,12 @@
-# 当前素材来源记录
+# 素材来源与版本记录
+
+## 当前角色与字体
+
+- [史莱姆图集](characters/player_slime/player_slime_sheet_v1.png) 由图像生成工具辅助制作并手工调整。[玩家场景](../scenes/entities/player.tscn) 通过 SpriteFrames 配置待机、行走、施法与死亡，受击时角色短暂变红。
+- [七种法杖](weapons/) 使用图像生成工具辅助制作。角色和法杖分层绘制，[角色脚本](../scripts/entities/player.gd) 按动作帧调整触手握持位置和旋转角度。
+- 当前界面使用霞鹜臻楷 GB，随附 [SIL Open Font License 1.1](fonts/LXGWZhenKai/OFL.txt)。旧角色和旧字体保留在仓库中，当前 Android 导出预设排除了这两组旧素材。
+
+## 早期第三方特效
 
 本目录中的第一批正式素材于 2026-08-12 从用户桌面的“素材”目录复制到项目。当前版本仍使用：
 
@@ -13,7 +21,7 @@ license/readme 文本，因此本文件不推断授权条款。发布游戏前�
 
 ## 2026-08-23 自绘怪物动画
 
-以下素材使用 Codex 内置图像生成工具为本项目生成，生成后保留透明通道并由 Godot 在运行时按规则网格切帧：
+以下素材使用 Codex 内置图像生成工具为本项目生成。初版在运行时按规则网格切帧，当前的怪物动画以各自场景里的 SpriteFrames 为准。
 
 - `enemies/animated/blood_monster_sheet.png`
 - `enemies/animated/dark_mage_sheet.png`
@@ -67,7 +75,7 @@ license/readme 文本，因此本文件不推断授权条款。发布游戏前�
 
 ## 2026-08-25 至 2026-08-26 角色、武器效果与精英特效
 
-- `characters/mage/wizard_body_sheet_v3.png` 与 `wizard_cast_sheet_v4.png`：当前白胡子魔法师的待机、移动、死亡和举杖施法动画。
+- `characters/mage/wizard_body_sheet_v3.png` 与 `wizard_cast_sheet_v4.png` 记录了旧版白胡子魔法师的待机、移动、死亡和举杖施法动画。
 - `effects/weapons/`：星砂弹丸、陨星、星灵球和怪物状态效果。
 - `effects/enemy/elite_lava_puddle_sheet.png`：精英岩浆怪留下的循环岩浆动画。
 - `ui/action_buttons_dark_sheet.png`：左看、右看和咬牙操作按钮的暗色像素界面素材。

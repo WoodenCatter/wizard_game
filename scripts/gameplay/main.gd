@@ -724,10 +724,7 @@ func _get_safe_player_attack_origin() -> Vector2:
 	var desired_tip := player.get_staff_tip_global_position()
 	if not is_instance_valid(room_visual):
 		return desired_tip
-	var body_origin := player.global_position
-	var collision_shape := player.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if is_instance_valid(collision_shape):
-		body_origin = collision_shape.global_position
+	var body_origin := player.get_active_collision_center_global_position()
 	var tip_offset := desired_tip - body_origin
 	if tip_offset.length() <= 0.01:
 		return body_origin

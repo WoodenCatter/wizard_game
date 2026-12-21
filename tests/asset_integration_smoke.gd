@@ -28,34 +28,34 @@ func _run_checks() -> void:
 	root.add_child(main)
 	await process_frame
 	var player_sprite := main.player.get_node_or_null("VisualRoot/AnimatedSprite2D") as AnimatedSprite2D
-	var player_collision := main.player.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if player_sprite == null or player_collision == null or player_collision.shape == null:
-		_fail("魔法师缺少AnimatedSprite2D或碰撞区域。")
+	var idle_collision_1 := main.player.get_node_or_null("CollisionShape2D_idle_1") as CollisionShape2D
+	var idle_collision_2 := main.player.get_node_or_null("CollisionShape2D_idle_2") as CollisionShape2D
+	var walk_collision_1 := main.player.get_node_or_null("CollisionShape2D_walk_1") as CollisionShape2D
+	var walk_collision_2 := main.player.get_node_or_null("CollisionShape2D_walk_2") as CollisionShape2D
+	if player_sprite == null or idle_collision_1 == null or idle_collision_2 == null or walk_collision_1 == null or walk_collision_2 == null:
+		_fail("玩家史莱姆缺少AnimatedSprite2D或组合碰撞区域。")
 		return
-	for animation_name in [&"idle", &"walk", &"death"]:
+	for animation_name in [&"idle", &"walk", &"cast", &"death"]:
 		if player_sprite.sprite_frames.get_frame_count(animation_name) != 4:
-			_fail("新版魔法师的%s动画没有正确切分为4帧。" % String(animation_name))
+			_fail("玩家史莱姆的%s动画没有正确切分为4帧。" % String(animation_name))
 			return
-	if player_sprite.sprite_frames.get_frame_count(&"cast") != 8:
-		_fail("新版魔法师的施法动画没有正确切分为8帧。")
-		return
 	var body_frame := player_sprite.sprite_frames.get_frame_texture(&"idle", 0) as AtlasTexture
-	var cast_frame := player_sprite.sprite_frames.get_frame_texture(&"cast", 4) as AtlasTexture
+	var cast_frame := player_sprite.sprite_frames.get_frame_texture(&"cast", 2) as AtlasTexture
 	var weapon_sprite := main.player.get_node_or_null("WeaponVisual") as Sprite2D
-	if body_frame == null or body_frame.atlas.resource_path != "res://assets/characters/mage/wizard_body_sheet_v5.png":
-		_fail("魔法师没有使用统一地牢风格的无武器身体图集。")
+	if body_frame == null or body_frame.atlas.resource_path != "res://assets/characters/player_slime/player_slime_sheet_v1.png":
+		_fail("玩家没有使用新的无武器史莱姆图集。")
 		return
-	if cast_frame == null or cast_frame.atlas.resource_path != "res://assets/characters/mage/wizard_cast_sheet_v5.png":
-		_fail("魔法师没有使用独立的8帧举杖施法图集。")
+	if cast_frame == null or cast_frame.atlas.resource_path != "res://assets/characters/player_slime/player_slime_sheet_v1.png":
+		_fail("史莱姆施法动作没有使用同一张4×4图集。")
 		return
 	if player_sprite.scale.x > 0.31:
-		_fail("新版白胡子魔法师的显示尺寸仍然过大。")
+		_fail("玩家史莱姆的显示尺寸仍然过大。")
 		return
 	if weapon_sprite == null or weapon_sprite.texture == null or weapon_sprite.texture.resource_path != "res://assets/weapons/glintstone_staff.png":
 		_fail("初始辉石法杖没有作为独立武器贴到角色手部。")
 		return
-	if weapon_sprite.z_index <= player_sprite.z_index:
-		_fail("独立法杖图层没有位于魔法师身体图层上方。")
+	if weapon_sprite.z_index >= player_sprite.z_index:
+		_fail("独立法杖没有放在史莱姆身体下层，触手无法自然遮住握持位置。")
 		return
 	var currency_hud := main.find_child("CurrencyHUD", true, false) as HBoxContainer
 	if currency_hud == null or main._currency_value_labels.size() != 3:
@@ -89,19 +89,25 @@ func _run_checks() -> void:
 	main.player.movement_input = Vector2.LEFT
 	main.player._physics_process(0.016)
 	if not player_sprite.flip_h or weapon_sprite.position.x <= 0.0:
-		_fail("魔法师向左移动时身体或独立法杖没有一起水平翻转。")
+		_fail("史莱姆向左移动时身体、法杖或碰撞箱没有一起水平翻转。")
+		return
+	if not idle_collision_1.disabled or not idle_collision_2.disabled or walk_collision_1.disabled or walk_collision_2.disabled or walk_collision_1.position.x >= 0.0:
+		_fail("向左行走时没有启用并镜像两个组合行走碰撞箱。")
 		return
 	main.player.movement_input = Vector2.RIGHT
 	main.player._physics_process(0.016)
 	if player_sprite.flip_h or weapon_sprite.position.x >= 0.0:
-		_fail("魔法师向右移动时身体或独立法杖仍然处于翻转状态。")
-		return
-	var idle_weapon_position := weapon_sprite.position
-	if not is_equal_approx(GrayboxPlayer.STAFF_DISPLAY_HEIGHT, 68.0):
-		_fail("新版小体型魔法师的法杖没有同步缩小。")
+		_fail("史莱姆向右移动时身体或独立法杖仍然处于翻转状态。")
 		return
 	main.player.movement_input = Vector2.ZERO
-	main.player._play_visual_animation("idle", true)
+	main.player._physics_process(0.016)
+	var idle_weapon_position := weapon_sprite.position
+	if idle_collision_1.disabled or idle_collision_2.disabled or not walk_collision_1.disabled or not walk_collision_2.disabled:
+		_fail("待机时没有同时启用两个待机碰撞箱。")
+		return
+	if not is_equal_approx(GrayboxPlayer.STAFF_DISPLAY_HEIGHT, 68.0):
+		_fail("史莱姆携带的法杖尺寸不正确。")
+		return
 	main.player.take_damage(0.1)
 	main.player._physics_process(0.01)
 	if player_sprite.animation == &"hit" or not player_sprite.modulate.is_equal_approx(Color("#ff7777")):
@@ -172,12 +178,15 @@ func _run_checks() -> void:
 	main._skill_one_cooldown = 0.0
 	main._cast_skill_one()
 	if player_sprite.animation != &"cast":
-		_fail("释放技能时魔法师没有播放独立施法动作组。")
+		_fail("释放技能时史莱姆没有播放施法动作组。")
 		return
-	player_sprite.frame = 4
+	player_sprite.frame = 1
 	main.player._update_weapon_attachment()
-	if weapon_sprite.position.x >= 0.0 or weapon_sprite.position.y >= idle_weapon_position.y - 25.0:
-		_fail("施法举手帧中法杖没有跟随图片左侧的右手抬起。")
+	if weapon_sprite.position.x >= 0.0 or weapon_sprite.position.y >= idle_weapon_position.y - 30.0:
+		_fail("史莱姆施法上举帧中法杖没有跟随触手明显抬高。")
+		return
+	if idle_collision_1.disabled or idle_collision_2.disabled or not walk_collision_1.disabled or not walk_collision_2.disabled:
+		_fail("史莱姆施法时没有切回两个稳定的待机碰撞箱。")
 		return
 	var thunder_count := 0
 	for effect in get_nodes_in_group("combat_effects"):
